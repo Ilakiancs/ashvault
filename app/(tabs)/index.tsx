@@ -20,6 +20,7 @@ import { loadPlanView, type PlanView } from '@/repo/planView';
 import { createPlan } from '@/repo/plans';
 import { refitPlan } from '@/lib/taper';
 import { TaperCard } from '@/components/TaperCard';
+import { RecoveredRow } from '@/components/RecoveredRow';
 import type { LogEvent } from '@/db/schema';
 import { MultiLogSheet } from '@/components/MultiLogSheet';
 import { Snackbar } from '@/components/Snackbar';
@@ -55,7 +56,13 @@ export default function BurnScreen() {
     setView(next);
     if (next) {
       setActiveId(next.profile.id);
-      setPlanView(await loadPlanView(next.profile.id));
+      setPlanView(
+        await loadPlanView(
+          next.profile.id,
+          next.profile.baselinePerDay,
+          next.profile.unitPriceCents,
+        ),
+      );
     } else {
       setPlanView(null);
     }
@@ -208,7 +215,15 @@ export default function BurnScreen() {
         ) : null}
 
         {planView ? (
-          <TaperCard view={planView} onAdjust={onAdjustPlan} />
+          <>
+            <TaperCard view={planView} onAdjust={onAdjustPlan} />
+            {/* Recovered is hidden until a plan exists — there is nothing to
+                measure against before then. */}
+            <RecoveredRow
+              recoveredCents={planView.recoveredCents}
+              onBaseline={planView.onBaseline}
+            />
+          </>
         ) : (
           /* No plan yet: a quiet invitation, not a demand. */
           <Card style={styles.planCard}>

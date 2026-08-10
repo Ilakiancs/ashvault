@@ -1,4 +1,4 @@
-import { format, subDays } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 
 import type { TaperPlan } from '@/db/schema';
 import {
@@ -8,8 +8,9 @@ import {
   weekIndexFor,
   weeksBetween,
 } from '@/lib/taper';
+import { displayRecoveredCents, isOnBaseline } from '@/lib/recovered';
 import { getActivePlan } from './plans';
-import { sumUnitsBetween } from './logs';
+import { sumBurnCentsBetween, sumUnitsBetween } from './logs';
 
 /**
  * Everything the taper module on the burn screen needs.
@@ -40,9 +41,18 @@ export type PlanView = {
   offerAdjust: boolean;
   /** The user's actual units/day over the slip window — the refit's new rate. */
   recentPerDay: number;
+  /** Money not spent since the plan began, floored at 0 for display. */
+  recoveredCents: number;
+  /** True when there is nothing positive to report yet. */
+  onBaseline: boolean;
 };
 
-export async function loadPlanView(profileId: string): Promise<PlanView | null> {
+export async function loadPlanView(
+  profileId: string,
+  /** The habit's pre-plan baseline, used for the recovered counterfactual. */
+  baselinePerDay: number,
+  unitPriceCents: number,
+): Promise<PlanView | null> {
   const plan = await getActivePlan(profileId);
   if (!plan) return null;
 
@@ -78,6 +88,22 @@ export async function loadPlanView(profileId: string): Promise<PlanView | null> 
   );
   const recentPerDay = Math.max(0, recentUnits / SLIP_WINDOW_DAYS);
 
+  // Recovered is measured against the habit's ORIGINAL baseline, not the plan's
+  // current allowance — the question is "how much have you saved versus the old
+  // you", which is what makes it feel like earnings.
+  const actualBurnCents = await sumBurnCentsBetween(
+    profileId,
+    parseISO(plan.startDate).toISOString(),
+    now.toISOString(),
+  );
+  const recoveredInputs = {
+    planStartDate: plan.startDate,
+    baselinePerDay,
+    unitPriceCents,
+    actualBurnCents,
+    today,
+  };
+
   return {
     plan,
     weekNumber: Math.min(
@@ -96,5 +122,7 @@ export async function loadPlanView(profileId: string): Promise<PlanView | null> 
       plannedPerDay: allowanceToday,
     }),
     recentPerDay,
+    recoveredCents: displayRecoveredCents(recoveredInputs),
+    onBaseline: isOnBaseline(recoveredInputs),
   };
 }

@@ -73,8 +73,8 @@ User story: as a user on a plan, I see money I've saved vs. my old baseline, fra
 - Shown on burn screen as a distinct positive-styled row.
 
 Acceptance:
-- [ ] Matches unit-test fixtures.
-- [ ] Never displays negative (internally can be negative; display floors at 0 with copy "on baseline").
+- [x] Matches unit-test fixtures. *(15 tests; verified live at Rs 11,600 against an independent calculation.)*
+- [x] Never displays negative (internally can be negative; display floors at 0 with copy "on baseline").
 
 ## F6 — Loss translations
 User story: as a user, I see my burn as real things I could have owned.
