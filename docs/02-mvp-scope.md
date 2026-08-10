@@ -106,8 +106,12 @@ User story: as a user, I export an image of my burn number to post on WhatsApp/I
 - One-tap → native share sheet.
 
 Acceptance:
-- [ ] Export < 1s, correct in both light/dark device modes (the card renders its own fixed palette, independent of the device).
-- [ ] No personal data beyond the numbers on the card.
+- [ ] Export < 1s, correct in both light/dark device modes (the card renders its own fixed palette, independent of the device). **Export timing not yet measured on device.**
+- [x] No personal data beyond the numbers on the card. *(Burn figure, start year, two anchor quantities, wordmark — no habit name, no dates, no profile fields.)*
+
+Built with `react-native-view-shot` capturing real RN views, rather than Skia.
+The preview is the same component scaled down, so preview and export cannot
+drift apart. Skia and Reanimated remain uninstalled.
 
 ## Explicit non-goals (do not build)
 Accounts, sync, notifications engine (single daily reminder via expo-notifications is allowed as stretch), community, AI features, health content, in-app purchases, analytics SDKs (use nothing in MVP; decide later).

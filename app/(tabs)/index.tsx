@@ -241,6 +241,18 @@ export default function BurnScreen() {
           </Card>
         )}
 
+        {/* The share card is the growth engine, so the invitation sits in the
+            main flow rather than buried in settings (docs/01-product-brief). */}
+        <GhostButton
+          label={copy.share.action}
+          onPress={() =>
+            router.push({
+              pathname: '/share',
+              params: { profileId: view.profile.id },
+            })
+          }
+        />
+
         {/* This month is a different figure from the lifetime hero, so it does
             not violate the "never render the same metric twice" rule. */}
         <Card style={styles.footerStat}>

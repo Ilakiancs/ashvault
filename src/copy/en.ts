@@ -167,6 +167,19 @@ export const copy = {
     done: 'See my number',
   },
 
+  share: {
+    /** Entry point on the burn screen. */
+    action: 'Share my number',
+    title: 'Share',
+    formatStory: 'Story',
+    formatSquare: 'Square',
+    exportAction: 'Share',
+    failed: 'Could not create the image. Try again.',
+    /** Wordmark on the card itself. */
+    appName: 'Burn',
+    handle: 'burn.app',
+  },
+
   common: {
     cancel: 'Cancel',
     save: 'Save',
