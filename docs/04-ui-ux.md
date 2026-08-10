@@ -43,7 +43,10 @@ Flow:
 
 Absent at first launch by design: notification permission prompt (request only when user enables a reminder in settings), accounts, rating prompts, feature tours, ToS walls.
 
-### Motion spec (Phase 2 — Phase 1 ships all screens with instant transitions)
+### Motion spec — IMPLEMENTED
+Timings live in `src/lib/motion.ts` (unit-tested); the reveal beats are scheduled
+off a shared origin rather than chained callbacks. Reduced motion is honoured
+throughout via `useReducedMotion`.
 Principles: calm and heavy, never playful. Ease-out only; NO springs/overshoot on money. Everything ≤400ms except two ceremonies (reveal, plan creation). Reduced motion (OS setting): count-ups instant, fades become cuts, buttons immediately visible.
 
 Reveal choreography (the only fully choreographed sequence):
@@ -71,9 +74,13 @@ Recurring animations:
 
 Banned: confetti, particles, lottie mascots, skeleton shimmer (nothing loads), springs on money, and ANY animation on overage states — overage renders statically and neutrally; motion is attention, and we don't punish with attention.
 
+Two rows above were **deliberately not built as written**:
+- **Stepper digits (120ms slide)** — skipped. The digits are tabular and change instantly; sliding a value the user is actively adjusting fights their input instead of confirming it.
+- **Undo hero tick-down** — no separate animation. The ticker's reconciliation already returns the hero to the reverted value, so the money is visibly given back without a second mechanism.
+
 ### S1 Onboarding detail (see S0 for full flow)
 - Progress dots top, one question per screen, large tap targets, "skip month" affordance on start-date.
-- Final step transitions directly into the burn screen with the number counting up from 0 to lifetime value once (Phase 2; Phase 1 just shows it).
+- The final step transitions into the reveal, where the number counts up from 0 to the lifetime value once. Implemented — see §Motion spec.
 - Copy tone: factual, curious. "When did you start smoking?" not "Ready to change your life?"
 
 ### S2 Burn screen (home)
@@ -89,18 +96,22 @@ Vertical order:
 
 Empty states: no plan yet → taper module becomes a quiet white card with a `surfaceSunken` pill button. Recovered row hidden until plan exists.
 
-### S3 History
-- Grouped by day, newest first. Row: date · units · Rs amount · allowance delta chip ("−2" sage / "+1" neutral gray).
-- Sticky month headers. FlashList (v2 — no `estimatedItemSize`; it measures automatically).
+### S3 History — IMPLEMENTED
+- Newest first, days grouped into **one card per month** with hairline separators, so the list has an edge to read against instead of floating rows.
+- Row: date (or "Today"/"Yesterday") · **money leading** · units and allowance delta chip beneath. Money is the emphasis because this is a money app; the unit count is supporting detail.
+- Month headers carry that month's total ("August 2026 · Rs 8,400 burned"), so scrolling answers "what did August cost me" without arithmetic.
+- A day with nothing logged reads "Nothing logged" rather than a blank — with a plan active, a clear day is an achievement worth naming.
+- FlashList (v2 — no `estimatedItemSize`; it measures automatically).
+- **Days group by LOCAL calendar day**, via SQL `date(ts,'localtime')`. Grouping on the UTC substring filed anything logged between local midnight and the UTC offset under the previous day — in Sri Lanka (UTC+5:30) that is every log from 00:00–05:30, while the taper card counted it as today. See `src/lib/dayBoundary.test.ts`.
 
 ### S4 Settings
 - Profiles (edit price, baseline), plan (view/adjust/end), translation values (editable list), currency (locked LKR MVP), about, data export (JSON dump — cheap trust-builder), delete all data.
 
-### S5 Share preview (Phase 2)
+### S5 Share preview — IMPLEMENTED
 - Card preview (a fixed palette regardless of device theme — white, per the current identity), format toggle (story/square), share button → native sheet.
 
 ## Component inventory (build these once, reuse)
-- `HeroNumber` — tabular-nums, animated in Phase 2
+- `HeroNumber` — tabular-nums; ticks live, throttles screen-reader announcements to once a minute
 - `StatChip` — value + label, used for translations
 - `ProgressBar` — 6px, rounded, single fill color prop
 - `PrimaryButton` / `GhostButton`
@@ -110,8 +121,8 @@ Empty states: no plan yet → taper module becomes a quiet white card with a `su
 - `Snackbar` — undo
 
 ## Interaction details
-- Log tap: instant optimistic UI (button label swaps to "Logged · Rs 100" for 1.2s), haptic light impact (Phase 2), snackbar with undo 5s.
-- Number ticker (Phase 2): updates every 1s; digits use tabular numerals so width never jumps. No slot-machine digit animation — a plain 1s step is calmer and cheaper.
+- Log tap: instant optimistic UI (button label swaps to "Logged · Rs 100" for 1.2s), haptic light impact, snackbar with undo 5s. Implemented.
+- Number ticker: updates every 1s; digits use tabular numerals so width never jumps. No slot-machine digit animation — a plain 1s step is calmer and cheaper.
 - Pull-to-refresh: none (nothing to refresh — everything is live/local).
 - All touch targets ≥ 44×44.
 

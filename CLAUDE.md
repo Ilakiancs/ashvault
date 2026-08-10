@@ -13,7 +13,7 @@ a "dark navy identity" elsewhere in the docs.
 Build in this order, strictly:
 1. Make every feature WORK end-to-end with plain, unstyled-but-clean components.
 2. Only after all MVP features pass acceptance criteria (`docs/02-mvp-scope.md`), apply the full theme (`docs/05-theme.md`) and animations.
-3. Never block a feature PR on visual polish. Never add animation libraries before Phase 2 (see build order below).
+3. Never block a feature PR on visual polish. (Phases 1 and 2 have both landed — see build order below.)
 
 ## Quick navigation
 | You want to… | Look in |
@@ -69,9 +69,13 @@ assuming an API. Notably: **Expo SDK 57**, **Zod 4** (not 3), TypeScript 6.
 - expo-sqlite + Drizzle ORM
 - Zustand for UI state (DB is source of truth; Zustand only mirrors)
 - Zod 4 for validation
-- react-native-reanimated (Phase 2 only — not yet installed)
-- @shopify/react-native-skia (Phase 2 only — ticker + share card rendering)
-- react-native-view-shot (share card export — Phase 2)
+- react-native-reanimated (installed — reveal choreography, transitions)
+- expo-haptics (installed — log tap, plan confirmation)
+- react-native-view-shot (installed — share card capture)
+- lucide-react-native + react-native-svg (installed — tab and UI icons)
+- Inter via expo-font + @expo-google-fonts/inter (installed)
+- @shopify/react-native-skia — **never installed.** The share card captures real
+  RN views with view-shot instead, so Skia's weight was never needed.
 - date-fns for date math
 
 Deliberate deviations that tooling will flag — do not "fix" any of these:
@@ -86,17 +90,19 @@ Deliberate deviations that tooling will flag — do not "fix" any of these:
   overridden (v2 drops the default export Metro imports) and is build-time only.
 
 ## Build order (each phase = working app)
-- **Phase 0 — Skeleton: DONE.** Expo project, expo-router tabs, Drizzle schema + migrations, seed script. Verified: Android + iOS bundles build, migration applies (3 tables, 2 indexes, FK enforcement), undo is net-zero and append-only, 10k-row seed aggregates in ~1.1ms using the index.
-- **Phase 1 — Core functions (plain UI):**
-  1. Onboarding flow (substance, price presets, baseline/day, start date)
-  2. Burn screen: computed lifetime + monthly burn, static number (no ticker yet)
-  3. One-tap log button + undo (negative-unit row)
-  4. Taper plan generation + today's allowance + remaining count
-  5. Recovered-money calculation
-  6. Loss translations (config-driven list)
-  7. History screen (daily log list, simple)
-- **Phase 2 — Feel:** real-time ticker (Skia/Reanimated), theme application, haptics, share card image export.
-- **Phase 3 — Ship:** app icon, splash, EAS build, store metadata.
+- **Phase 0 — Skeleton: DONE.** Expo project, expo-router tabs, Drizzle schema + migrations, seed script.
+- **Phase 1 — Core functions: DONE.** Onboarding, burn screen, log + undo, taper plan, recovered money, loss translations, history.
+- **Phase 2 — Feel: DONE.** Live ticker, reveal choreography, theme, haptics, share card export, Inter, lucide icons.
+- **Phase 3 — Ship: IN PROGRESS.** EAS builds configured and running; app icon, splash and store metadata outstanding.
+
+The prime directive above is historical now that both phases have landed — it
+governed the order things were built, not how they are maintained. Keep the
+underlying rule: never let visual polish block a working feature.
+
+**What is actually left** is measurement, not construction. The four performance
+budgets in §Performance budgets of `docs/03-architecture.md` are unmeasured; run
+`./scripts/measure-android.sh` against a `preview` APK and report real numbers.
+Do not mark those acceptance criteria off on simulator figures.
 
 ## Testing
 - Unit-test all pure logic in `src/lib/` (burn math, taper curve, recovered calc) with Vitest. These functions must be pure and UI-free.

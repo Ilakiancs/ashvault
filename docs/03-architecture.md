@@ -11,7 +11,12 @@ Treat this table as the source of truth; `package.json` carries the ranges.
 | Navigation | expo-router | 57.0.11 | File-based, typed routes (`experiments.typedRoutes`) |
 | Database | expo-sqlite + Drizzle ORM | 57.0.1 + 0.45.2 | Local-first, migrations via drizzle-kit 0.31.10 |
 | State | Zustand | 5.0.14 | Mirrors DB-derived values for the UI; DB is the source of truth |
-| Animation | Reanimated (+ Skia) | not installed | Phase 2 only — do not add before Phase 2 |
+| Animation | react-native-reanimated | 4.5.1 | Reveal count-up, transitions, progress fills |
+| Haptics | expo-haptics | 57.0.1 | Log tap (light), plan confirmation (success) |
+| Icons | lucide-react-native + react-native-svg | 1.31.0 + 15.15.4 | Outline, 20–24px, single colour |
+| Share capture | react-native-view-shot | 5.1.0 | Captures real RN views; Skia never needed |
+| Storage (prefs) | @react-native-async-storage/async-storage | 2.2.0 | Onboarding resume, first-run flags |
+| Crypto | expo-crypto | 57.0.1 | Seeds the ULID PRNG — see §ULID generation |
 | Dates | date-fns | 4.4.0 | No moment.js |
 | Validation | Zod | 4.4.3 | Schemas in `src/lib/schemas.ts`. v4, not v3 |
 | Tests | Vitest | 3.2.7 | Pure logic in `src/lib` only needs coverage |
@@ -69,63 +74,47 @@ resolves to the wrong copy and fails with
 After changing any of this, restart Metro with `--clear`; the transformer result is cached.
 
 ## Folder layout
-`✓` = exists as of Phase 0. Unmarked entries are planned for Phase 1/2.
+Everything below exists. Tests sit beside the module they cover.
 
 ```
 burn/
-├── CLAUDE.md                 ✓
-├── docs/                     ✓
-├── app.json                  ✓  expo config (scheme, typedRoutes, plugins)
-├── metro.config.js           ✓  registers .sql in assetExts
-├── drizzle.config.ts         ✓  drizzle-kit: schema in, migrations out
-├── vitest.config.ts          ✓  only runs src/lib/**/*.test.ts
-├── app/                      # expo-router routes
-│   ├── (tabs)/
-│   │   ├── _layout.tsx       ✓  bottom tabs
-│   │   ├── index.tsx         ✓  Burn screen (home) — Phase 0 placeholder
-│   │   ├── history.tsx       ✓  placeholder
-│   │   └── settings.tsx      ✓  placeholder
-│   ├── onboarding/           (empty — Phase 1)
-│   │   ├── substance.tsx
-│   │   ├── product.tsx
-│   │   ├── baseline.tsx
-│   │   └── start-date.tsx
-│   ├── plan/                 (empty — Phase 1)
-│   │   └── create.tsx
-│   └── _layout.tsx           ✓  root: migration gate; onboarding gate in Phase 1
+├── CLAUDE.md · docs/ · README.md
+├── app.json · eas.json · babel.config.js · metro.config.js
+├── drizzle.config.ts · vitest.config.ts · sql-transformer.js
+├── scripts/measure-android.sh   device performance budgets
+├── app/                         expo-router routes
+│   ├── _layout.tsx              migrations + font load + onboarding gate
+│   ├── (tabs)/                  _layout (icons) · index (burn) · history · settings
+│   ├── onboarding/              intro · substance · product · baseline · start-date · reveal
+│   ├── plan/create.tsx          taper plan creation (modal)
+│   ├── profile/[id].tsx         edit a habit (modal)
+│   ├── share.tsx                share preview + export (modal)
+│   └── translations.tsx         edit what things cost (modal)
 ├── src/
-│   ├── db/
-│   │   ├── schema.ts         ✓  Drizzle schema (below)
-│   │   ├── client.ts         ✓  single connection, foreign_keys ON
-│   │   └── migrations/       ✓  0000_init.sql + generated migrations.js
-│   ├── lib/                  # PURE functions only — no React, no DB imports
-│   │   ├── burn.ts           #  burnLifetime, burnBetween, burnRatePerDay
-│   │   ├── taper.ts          #  generatePlan, allowanceFor, shouldOfferAdjust, refit
-│   │   ├── recovered.ts
-│   │   ├── translations.ts   #  selectTranslations(burnCents, catalog)
-│   │   ├── money.ts          ✓  formatLKR, cents helpers (+ tests)
-│   │   └── schemas.ts        ✓  Zod schemas (+ tests)
-│   ├── repo/                 ✓  DB access layer (the only place SQL happens)
-│   │   ├── profiles.ts       ✓
-│   │   ├── logs.ts           ✓  append-only; SQL SUM aggregates
-│   │   └── plans.ts          ✓  create/replace in one transaction
-│   ├── stores/
-│   │   └── useAppStore.ts    #  Zustand: hydrated derived values + refresh()
-│   ├── components/           (empty — Phase 1)
-│   ├── config/
-│   │   ├── presets.ts        ✓  product price presets
-│   │   └── translations.ts   ✓  loss-translation catalog
-│   ├── copy/
-│   │   └── en.ts             ✓  every UI string
-│   └── theme/
-│       └── tokens.ts         ✓  from docs/05-theme.md
-└── seed/
-    └── seed.ts               ✓  generates 10k realistic log rows for perf testing
+│   ├── db/                      schema.ts · client.ts · migrations/ (0000, 0001)
+│   ├── lib/                     PURE — no React, no DB imports
+│   │   ├── burn · taper · recovered · translations · ticker   derived values
+│   │   ├── money · ids · schemas · motion                     helpers
+│   │   └── perf.ts              __DEV__-only device timings
+│   ├── repo/                    the ONLY place SQL happens
+│   │   ├── profiles · logs · plans · translations
+│   │   └── burnView · planView · historyView · revealView · exportData
+│   ├── stores/                  useOnboardingStore · useFirstRunStore (persisted)
+│   ├── components/              Card · HeroNumber · StatChip · ProgressBar
+│   │                            PrimaryButton · GhostButton · Stepper · Snackbar
+│   │                            DayRow · TaperCard · RecoveredRow · ShareCard
+│   │                            ProfileSwitcher · MultiLogSheet · Tooltip · OptionRow
+│   │                            OnboardingStep · FadeIn
+│   │                            useTicker · useCountUp · useReducedMotion · useRevealHaptics
+│   ├── config/                  presets.ts · translations.ts
+│   ├── copy/en.ts               every UI string
+│   └── theme/tokens.ts          colour · space · radius · type · family · elevation
+└── seed/seed.ts                 10k rows for perf testing (Node-only)
 ```
 
-The seed script is Node-only: it uses the built-in `node:sqlite` (Node 22+), never
-expo-sqlite, and applies the same `0000_init.sql` the app runs — so the seeded
-database is schema-identical to a device one. Output is gitignored.
+The seed script uses the built-in `node:sqlite` (Node 22+), never expo-sqlite,
+and applies the same `0000_init.sql` the app runs — so the seeded database is
+schema-identical to a device one. Output is gitignored.
 
 ## Data model (Drizzle / SQLite)
 ```ts
@@ -159,8 +148,18 @@ taper_plans: {
   status: text,                 // 'active' | 'completed' | 'replaced'
   created_at: text
 }
+
+translation_overrides: {         // migration 0001 — only anchors the user EDITED
+  id: text (pk),                 // matches LossTranslation.id in the config catalog
+  unit_cost_cents: integer,
+  updated_at: text
+}
 ```
 Indexes: `log_events(profile_id, ts)`, `taper_plans(profile_id, status)`.
+
+Anything absent from `translation_overrides` falls back to the shipped catalog in
+`src/config/translations.ts`, so correcting a default price in a later release
+still reaches users who never touched that anchor.
 
 ## Derived values (never stored)
 All in `src/lib/`, pure, unit-tested.
