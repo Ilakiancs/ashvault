@@ -19,6 +19,8 @@ import { loadBurnView, type BurnView } from '@/repo/burnView';
 import { loadPlanView, type PlanView } from '@/repo/planView';
 import { useReducedMotion } from '@/components/useReducedMotion';
 import { useTicker } from '@/components/useTicker';
+import { Tooltip } from '@/components/Tooltip';
+import { useFirstRunStore } from '@/stores/useFirstRunStore';
 import { createPlan } from '@/repo/plans';
 import { refitPlan } from '@/lib/taper';
 import { TaperCard } from '@/components/TaperCard';
@@ -53,6 +55,11 @@ export default function BurnScreen() {
   // The active taper plan for this habit, or null when none exists.
   const [planView, setPlanView] = useState<PlanView | null>(null);
   const reduced = useReducedMotion();
+
+  // First-run hints. Gated on hydration so they cannot flash on a cold start.
+  const tooltipsHydrated = useFirstRunStore((state) => state.hydrated);
+  const tooltipsSeen = useFirstRunStore((state) => state.homeTooltipsSeen);
+  const dismissTooltips = useFirstRunStore((state) => state.dismissHomeTooltips);
 
   const refresh = useCallback(async (profileId?: string) => {
     const next = await loadBurnView(profileId ?? undefined);
@@ -179,6 +186,8 @@ export default function BurnScreen() {
 
   // Uses the catalog with the user's edits applied, not the shipped defaults.
   const translations = selectTranslations(view.lifetimeCents, view.translationCatalog);
+
+  const showTooltips = tooltipsHydrated && !tooltipsSeen;
   const priceLabel = formatLKR(view.profile.unitPriceCents);
   const isCigarette = view.profile.substance === 'cigarette';
 
@@ -213,6 +222,16 @@ export default function BurnScreen() {
             <Text style={styles.combined}>
               {copy.burn.combinedTotal(formatLKR(view.combinedLifetimeCents))}
             </Text>
+          ) : null}
+
+          {/* First visit only, and never blocking. */}
+          {showTooltips ? (
+            <Tooltip
+              message={copy.tooltips.liveNumber}
+              onDismiss={dismissTooltips}
+              pointer="top"
+              delayMs={600}
+            />
           ) : null}
         </View>
 
@@ -282,6 +301,15 @@ export default function BurnScreen() {
 
       {/* Primary action sits in the thumb zone, above the tab bar. */}
       <View style={styles.actionBar}>
+        {showTooltips ? (
+          <Tooltip
+            message={copy.tooltips.logButton}
+            onDismiss={dismissTooltips}
+            pointer="bottom"
+            delayMs={900}
+          />
+        ) : null}
+
         {pending ? (
           <Snackbar
             message={pending.message}

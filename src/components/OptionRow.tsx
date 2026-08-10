@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.chip,
     backgroundColor: color.surface,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: color.transparent,
   },
   rowSelected: {
     borderColor: color.ink,

@@ -68,6 +68,8 @@ export const color = {
   disabled: '#d5dce4',
   /** Dimming layer behind a modal sheet — pushes the background back. */
   scrim: 'rgba(22,32,43,0.32)',
+  /** Explicit absence of colour, e.g. the unused edges of a CSS triangle. */
+  transparent: 'transparent',
 } as const;
 
 /** Spacing scale s1–s7. No off-scale values anywhere in the app. */

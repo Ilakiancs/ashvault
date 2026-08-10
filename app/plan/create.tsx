@@ -1,4 +1,5 @@
 import { format, addWeeks, parseISO } from 'date-fns';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -60,6 +61,10 @@ export default function CreatePlanScreen() {
       // The plan starts from what the user actually does now.
       startRate: profile.baselinePerDay,
     });
+
+    // Success notification, not a light impact: creating a plan is one of the
+    // two moments in the app that earns a distinct haptic.
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
 

@@ -23,6 +23,8 @@ export default function TabsLayout() {
         sceneStyle: {
           backgroundColor: color.canvas,
         },
+        // Tabs cross-fade rather than slide: they are peers, not a sequence.
+        animation: 'fade',
       }}
     >
       <Tabs.Screen name="index" options={{ title: copy.tabs.home }} />
