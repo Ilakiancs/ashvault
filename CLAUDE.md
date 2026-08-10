@@ -45,6 +45,7 @@ Build in this order, strictly:
 - Never put a hex color, inline string, or business math inside a component.
 - Never pair a pastel tint surface with an ink other than its paired one — the pairing is what keeps text at 4.5:1.
 - Never `import { ulid } from 'ulid'` in app code — use `newId()` from `src/lib/ids.ts`. ulid's default PRNG is undefined under React Native and throws on first use.
+- Never call `router.back()` on a screen that can be reached via `router.replace` — use `goBackOr()` from `src/lib/navigation.ts`. With no history the navigator logs "GO_BACK was not handled" and the screen silently never dismisses, so the button looks broken. The onboarding gate and the reveal both replace.
 - Never add a dependency not listed in the stack without flagging it first.
 - Never use emojis, exclamation marks in system copy, or streak/failure language ("broke", "failed", "ruined").
 - Never add network calls, analytics SDKs, or auth in MVP.

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { OnboardingStep } from '@/components/OnboardingStep';
 import { OptionRow } from '@/components/OptionRow';
+import { goBackOr } from '@/lib/navigation';
 import { copy } from '@/copy/en';
 import { useOnboardingStore, type TrackChoice } from '@/stores/useOnboardingStore';
 import { color, space, type } from '@/theme/tokens';
@@ -23,7 +24,7 @@ export default function SubstanceStep() {
       step={1}
       title={copy.onboarding.substanceTitle}
       onNext={() => router.push('/onboarding/product')}
-      onBack={() => router.back()}
+      onBack={() => goBackOr('/onboarding/intro')}
       nextDisabled={choice === null}
       disabledReason={choice === null ? copy.onboarding.substanceMissing : undefined}
     >

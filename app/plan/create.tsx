@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { copy } from '@/copy/en';
 import type { Profile } from '@/db/schema';
+import { goBackOr } from '@/lib/navigation';
 import { DEFAULT_PLAN_WEEKS, planLengthError } from '@/lib/taper';
 import { createPlan } from '@/repo/plans';
 import { getProfile } from '@/repo/profiles';
@@ -51,6 +52,13 @@ export default function CreatePlanScreen() {
         ? copy.taper.maxLength
         : undefined;
 
+  /**
+   * This screen is reached two ways: pushed from the burn screen (a back entry
+   * exists) and REPLACED into from the onboarding reveal (none does), so it
+   * cannot assume history — see `goBackOr`.
+   */
+  const leave = () => goBackOr('/');
+
   const onCreate = async () => {
     if (!profile || lengthError || saving) return;
     setSaving(true);
@@ -65,14 +73,14 @@ export default function CreatePlanScreen() {
     // Success notification, not a light impact: creating a plan is one of the
     // two moments in the app that earns a distinct haptic.
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    leave();
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={leave}
           accessibilityRole="button"
           accessibilityLabel={copy.common.cancel}
           style={({ pressed }) => [styles.back, pressed && styles.backPressed]}

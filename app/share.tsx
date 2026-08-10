@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -18,6 +18,7 @@ import {
   type ShareFormat,
 } from '@/components/ShareCard';
 import { copy } from '@/copy/en';
+import { goBackOr } from '@/lib/navigation';
 import { formatLKR } from '@/lib/money';
 import { selectTranslations } from '@/lib/translations';
 import { loadBurnView, type BurnView } from '@/repo/burnView';
@@ -91,7 +92,7 @@ export default function ShareScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => goBackOr('/')}
           accessibilityRole="button"
           accessibilityLabel={copy.common.cancel}
           style={({ pressed }) => [styles.back, pressed && styles.backPressed]}

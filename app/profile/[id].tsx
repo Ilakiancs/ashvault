@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Stepper } from '@/components/Stepper';
 import { copy } from '@/copy/en';
 import type { Profile } from '@/db/schema';
+import { goBackOr } from '@/lib/navigation';
 import { centsToRupees, rupeesToCents } from '@/lib/money';
 import { getProfile, updateProfile } from '@/repo/profiles';
 import { color, radius, space, touch, type } from '@/theme/tokens';
@@ -50,7 +51,7 @@ export default function EditProfileScreen() {
       unitPriceCents: priceCents,
       baselinePerDay: baseline,
     });
-    router.back();
+    goBackOr('/');
   };
 
   if (!profile) {
@@ -63,7 +64,7 @@ export default function EditProfileScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => goBackOr('/')}
           accessibilityRole="button"
           accessibilityLabel={copy.common.cancel}
           style={({ pressed }) => [styles.back, pressed && styles.backPressed]}

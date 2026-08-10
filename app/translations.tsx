@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
 import { copy } from '@/copy/en';
 import type { LossTranslation } from '@/config/translations';
+import { goBackOr } from '@/lib/navigation';
 import { centsToRupees, rupeesToCents } from '@/lib/money';
 import {
   editedTranslationIds,
@@ -72,7 +72,7 @@ export default function TranslationsScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => goBackOr('/')}
           accessibilityRole="button"
           accessibilityLabel={copy.common.cancel}
           style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
