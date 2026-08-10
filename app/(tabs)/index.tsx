@@ -1,0 +1,255 @@
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Card } from '@/components/Card';
+import { GhostButton } from '@/components/GhostButton';
+import { HeroNumber } from '@/components/HeroNumber';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { ProfileSwitcher } from '@/components/ProfileSwitcher';
+import { CHIP_TINTS, StatChip } from '@/components/StatChip';
+import { LOSS_TRANSLATIONS } from '@/config/translations';
+import { copy } from '@/copy/en';
+import { formatLKR, formatNumber } from '@/lib/money';
+import { selectTranslations } from '@/lib/translations';
+import { appendLog } from '@/repo/logs';
+import { loadBurnView, type BurnView } from '@/repo/burnView';
+import { color, font, space, touch, type } from '@/theme/tokens';
+
+/**
+ * Burn screen (home) — F2.
+ *
+ * Vertical order follows docs/04-ui-ux.md S2. The lifetime burn appears exactly
+ * once, as the hero; nothing else on this screen repeats that figure.
+ */
+export default function BurnScreen() {
+  // Onboarding hands back the id of the habit it just created, so the screen
+  // opens on that one rather than whichever sorts first.
+  const { profileId } = useLocalSearchParams<{ profileId?: string }>();
+  const [view, setView] = useState<BurnView | null | undefined>(undefined);
+  // Which habit is on screen. Null means "whichever comes first".
+  const [activeId, setActiveId] = useState<string | null>(profileId ?? null);
+
+  const refresh = useCallback(async (profileId?: string) => {
+    const next = await loadBurnView(profileId ?? undefined);
+    setView(next);
+    if (next) setActiveId(next.profile.id);
+  }, []);
+
+  // Reload on focus so a profile edited in settings is reflected here.
+  useFocusEffect(
+    useCallback(() => {
+      void refresh(activeId ?? undefined);
+      // activeId is intentionally read, not depended on: adding it would
+      // re-run this on every switch and fight the switcher's own reload.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refresh]),
+  );
+
+  const onLog = useCallback(async () => {
+    if (!view) return;
+    await appendLog({
+      profileId: view.profile.id,
+      units: 1,
+      unitPriceCents: view.profile.unitPriceCents,
+    });
+    await refresh(view.profile.id);
+  }, [view, refresh]);
+
+  if (view === undefined) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <View style={styles.center}>
+          <ActivityIndicator color={color.inkMuted} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // No profile yet — onboarding (F1) will fill this gap in the next step.
+  if (view === null) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <View style={styles.center}>
+          <Text style={styles.emptyTitle}>{copy.burn.emptyTitle}</Text>
+          <Text style={styles.emptyDetail}>{copy.burn.emptyDetail}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const translations = selectTranslations(view.lifetimeCents, LOSS_TRANSLATIONS);
+  const priceLabel = formatLKR(view.profile.unitPriceCents);
+  const isCigarette = view.profile.substance === 'cigarette';
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Only rendered with 2+ habits; a one-option switcher is just noise. */}
+        <ProfileSwitcher
+          profiles={view.profiles}
+          activeId={view.profile.id}
+          onSelect={(id) => void refresh(id)}
+        />
+
+        {/* Hero block: label, number and rate read as one unit. */}
+        <View style={styles.heroBlock}>
+          <HeroNumber
+            label={copy.burn.sinceLabel(view.startYear)}
+            value={formatLKR(view.lifetimeCents)}
+            accessibilityLabel={copy.burn.heroAccessibility(
+              formatLKR(view.lifetimeCents),
+              view.startYear,
+            )}
+          />
+          <Text style={styles.rate}>
+            {copy.burn.ratePerDay(formatLKR(view.ratePerDayCents))}
+          </Text>
+          {view.profiles.length > 1 ? (
+            <Text style={styles.combined}>
+              {copy.burn.combinedTotal(formatLKR(view.combinedLifetimeCents))}
+            </Text>
+          ) : null}
+        </View>
+
+        {translations.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>{copy.burn.translationsLabel}</Text>
+            <View style={styles.chipRow}>
+              {translations.map(({ translation, quantity }, index) => (
+                <StatChip
+                  key={translation.id}
+                  value={formatNumber(quantity, 1)}
+                  label={translation.label}
+                  // Cycle tints so adjacent chips always differ.
+                  tint={CHIP_TINTS[index % CHIP_TINTS.length]}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* No plan yet: a quiet invitation, not a demand. */}
+        <Card style={styles.planCard}>
+          <Text style={styles.cardHeading}>{copy.taper.emptyTitle}</Text>
+          <Text style={styles.cardDetail}>{copy.taper.emptyDetail}</Text>
+          <GhostButton label={copy.taper.empty} onPress={() => {}} />
+        </Card>
+
+        {/* This month is a different figure from the lifetime hero, so it does
+            not violate the "never render the same metric twice" rule. */}
+        <Card style={styles.footerStat}>
+          <Text style={styles.footerLabel}>{copy.burn.thisMonthLabel}</Text>
+          <Text style={styles.footerValue}>{formatLKR(view.thisMonthCents)}</Text>
+        </Card>
+      </ScrollView>
+
+      {/* Primary action sits in the thumb zone, above the tab bar. */}
+      <View style={styles.actionBar}>
+        <PrimaryButton
+          label={
+            isCigarette ? copy.log.button(priceLabel) : copy.log.buttonDrink(priceLabel)
+          }
+          onPress={onLog}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/** Button height (44 + 12) plus the bar's own vertical padding. */
+const ACTION_BAR_HEIGHT = touch.minTarget + 12 + space.s3 + space.s4;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: color.canvas,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.s2,
+    paddingHorizontal: space.s5,
+  },
+  content: {
+    paddingHorizontal: space.s5,
+    paddingTop: space.s6,
+    // The action bar floats over the scroll view, so the last card needs room
+    // to clear it — otherwise it sits permanently half-hidden behind the CTA.
+    paddingBottom: ACTION_BAR_HEIGHT + space.s5,
+    gap: space.s6,
+  },
+  /** Label + number + rate belong together, so they sit tighter than the gap
+   *  between major sections. */
+  heroBlock: {
+    gap: space.s2,
+  },
+  rate: {
+    ...type.body,
+    color: color.emberText,
+    fontWeight: font.weight.medium,
+  },
+  /** Combined total across habits — secondary to the active habit's hero. */
+  combined: {
+    ...type.bodySmall,
+    ...font.tabularNums,
+    color: color.inkMuted,
+  },
+  section: {
+    gap: space.s3,
+  },
+  sectionLabel: {
+    ...type.label,
+    color: color.inkMuted,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: space.s3,
+  },
+  planCard: {
+    gap: space.s3,
+  },
+  cardHeading: {
+    ...type.heading,
+    color: color.ink,
+  },
+  cardDetail: {
+    ...type.bodySmall,
+    color: color.inkMuted,
+  },
+  /** Quiet closing stat. Card supplies the padding; this only sets the row. */
+  footerStat: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  footerLabel: {
+    ...type.bodySmall,
+    color: color.inkMuted,
+  },
+  footerValue: {
+    ...type.money,
+    ...font.tabularNums,
+    color: color.ink,
+  },
+  emptyTitle: {
+    ...type.title,
+    color: color.ink,
+    textAlign: 'center',
+  },
+  emptyDetail: {
+    ...type.body,
+    color: color.inkMuted,
+    textAlign: 'center',
+  },
+  actionBar: {
+    paddingHorizontal: space.s5,
+    paddingTop: space.s3,
+    paddingBottom: space.s4,
+  },
+});

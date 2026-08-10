@@ -1,0 +1,139 @@
+/**
+ * Every user-visible string in the app.
+ *
+ * Rules (docs/CLAUDE.md):
+ * - Complete, parameterized messages — never assemble sentences from fragments.
+ *   Sinhala/Tamil word order differs, so V2 localization must be a translation
+ *   pass over this file, not a rewrite of the components.
+ * - Sentence case. No emojis. No exclamation marks.
+ * - No streak or failure language ("broke", "failed", "ruined").
+ */
+
+export const copy = {
+  tabs: {
+    home: 'Home',
+    history: 'History',
+    settings: 'Settings',
+  },
+
+  burn: {
+    /** Label above the hero number. */
+    sinceLabel: (year: string) => `Money burned since ${year}`,
+    sinceLabelUnknown: 'Money burned so far',
+    ratePerDay: (amount: string) => `Burning ${amount} / day`,
+    thisMonth: (amount: string) => `${amount} this month`,
+    thisMonthLabel: 'Burned this month',
+    combinedTotal: (amount: string) => `${amount} across all habits`,
+    /** Spoken to screen readers in place of the raw hero digits. */
+    heroAccessibility: (amount: string, year: string) =>
+      `${amount} burned since ${year}`,
+    translationsLabel: 'That is roughly',
+    /** Shown when a fresh profile has burned nothing at all yet. */
+    emptyTitle: 'Nothing burned yet',
+    emptyDetail: 'Log your first one and your number starts here.',
+  },
+
+  log: {
+    /** Primary action. Price is the current unit price. */
+    button: (price: string) => `I smoked one — ${price}`,
+    buttonDrink: (price: string) => `I had one — ${price}`,
+    confirmed: (price: string) => `Logged · ${price}`,
+    multiple: (count: number, price: string) => `Log ${count} — ${price}`,
+    undo: 'Undo',
+    undone: 'Removed from your log',
+  },
+
+  taper: {
+    empty: 'Create a taper plan',
+    emptyTitle: 'Start getting it back',
+    emptyDetail: 'Step your daily amount down gradually, at your own pace.',
+    weekOf: (week: number, total: number) => `Week ${week} of ${total}`,
+    remainingToday: (left: number, allowance: number) =>
+      `${left} of ${allowance} left today`,
+    over: (count: number) => `${count} over today`,
+    nextStepDown: (date: string, amount: number) =>
+      `Next step down on ${date}, to ${amount} a day`,
+    adjustOffer: 'Your recent average is above the plan. Adjust it to fit?',
+    adjustAction: 'Adjust plan',
+    minLength: 'Minimum plan length is 2 weeks',
+    maxLength: 'Maximum plan length is 26 weeks',
+  },
+
+  recovered: {
+    label: 'Recovered so far',
+    amount: (amount: string) => `+ ${amount}`,
+    onBaseline: 'On baseline',
+  },
+
+  translations: {
+    /** e.g. "2.4 months of Colombo rent" */
+    quantity: (count: string, label: string) => `${count} ${label}`,
+  },
+
+  history: {
+    title: 'History',
+    empty: 'Nothing logged yet. Your days will appear here.',
+    dayUnits: (units: number) => `${units} logged`,
+    underAllowance: (count: number) => `${count} under`,
+    overAllowance: (count: number) => `${count} over`,
+  },
+
+  settings: {
+    title: 'Settings',
+    profiles: 'Habits',
+    plan: 'Taper plan',
+    translationValues: 'What things cost',
+    currency: 'Currency',
+    currencyLocked: 'LKR only for now',
+    about: 'About',
+    exportData: 'Export my data',
+    deleteAll: 'Delete all data',
+    deleteAllConfirm:
+      'This removes every habit, log and plan from this device. It cannot be undone.',
+    /** Summary line under a habit row: price and baseline. */
+    profileSummary: (price: string, perDay: number) => `${price} each · ${perDay} a day`,
+    editProfile: 'Edit habit',
+    addProfile: 'Track another habit',
+    priceLabel: 'Price per unit',
+    baselineLabel: 'Usual amount per day',
+    /**
+     * Editing the price must never rewrite history — each log row keeps the
+     * price it was recorded at, so the past total stays true.
+     */
+    priceChangeNote: 'Changing this affects future logs only. Past logs keep the price you paid then.',
+    saved: 'Saved',
+  },
+
+  onboarding: {
+    substanceTitle: 'What are you tracking?',
+    substanceCigarette: 'Cigarettes',
+    substanceAlcohol: 'Alcohol',
+    productTitle: 'What do you usually buy?',
+    productCustom: 'Something else',
+    customPriceLabel: 'Price per unit',
+    customPricePlaceholder: 'Rupees, e.g. 100',
+    customPriceInvalid: 'Enter a price above zero',
+    baselineTitleCigarette: 'How many a day, usually?',
+    baselineTitleAlcohol: 'How many drinks a day, usually?',
+    baselineUnitCigarette: 'a day',
+    baselineUnitAlcohol: 'drinks a day',
+    baselineHint: 'A rough average is fine. You can change this later.',
+    startDateTitle: 'When did you start?',
+    startDateSkipMonth: 'I only remember the year',
+    startDateHint: 'This is what your total is measured from.',
+    startYearLabel: 'Year',
+    startMonthLabel: 'Month',
+    startDateMissing: 'Choose the year you started',
+    substanceHint: 'You can add the other one later.',
+    productHint: 'Prices are what you pay per unit today.',
+    next: 'Next',
+    back: 'Back',
+    done: 'See my number',
+  },
+
+  common: {
+    cancel: 'Cancel',
+    save: 'Save',
+    loading: 'Loading',
+  },
+} as const;

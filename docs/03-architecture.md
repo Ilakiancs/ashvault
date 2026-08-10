@@ -1,0 +1,207 @@
+# 03 — Architecture
+
+## Stack
+Versions below are what is actually installed (verified against `package-lock.json`).
+Treat this table as the source of truth; `package.json` carries the ranges.
+
+| Layer | Choice | Installed | Notes |
+|---|---|---|---|
+| Framework | React Native + Expo | Expo SDK 57.0.11, RN 0.86.2 | Managed workflow, EAS dev builds |
+| React | react | 19.2.8 | See "React version pin" below |
+| Navigation | expo-router | 57.0.11 | File-based, typed routes (`experiments.typedRoutes`) |
+| Database | expo-sqlite + Drizzle ORM | 57.0.1 + 0.45.2 | Local-first, migrations via drizzle-kit 0.31.10 |
+| State | Zustand | 5.0.14 | Mirrors DB-derived values for the UI; DB is the source of truth |
+| Animation | Reanimated (+ Skia) | not installed | Phase 2 only — do not add before Phase 2 |
+| Dates | date-fns | 4.4.0 | No moment.js |
+| Validation | Zod | 4.4.3 | Schemas in `src/lib/schemas.ts`. v4, not v3 |
+| Tests | Vitest | 3.2.7 | Pure logic in `src/lib` only needs coverage |
+| Lists | @shopify/flash-list | 2.0.2 | History screen. Pinned by `expo install` |
+| IDs | ulid | 2.4.0 | ULID primary keys on every table |
+| TypeScript | typescript | 6.0.3 | strict + `noUncheckedIndexedAccess` |
+
+### React version pin
+`react` is pinned to **19.2.8**, while `npx expo install --check` reports it expects
+19.2.3. This is a known, deliberate deviation: expo-router's web dependencies
+(Radix / vaul) pull `react-dom@19.2.8`, which peer-requires `react@^19.2.8`. The two
+constraints are mutually exclusive, and 19.2.8 satisfies every actual peer range.
+`expo install --check` will keep flagging it — that warning is expected. Do not
+"fix" it by downgrading React or by installing with `--legacy-peer-deps`.
+
+### Metro and `.sql` files
+The drizzle-kit generated `src/db/migrations/migrations.js` imports `0000_init.sql`
+directly, and drizzle's expo-sqlite migrator calls
+`.split('--> statement-breakpoint')` on the imported value — so the import must
+resolve to the SQL **as a string**.
+
+Neither obvious Metro setting does that. Both were tried and both fail:
+
+| Setting | Result |
+|---|---|
+| `sourceExts` alone | Babel parses the SQL as JavaScript → `SyntaxError: Missing semicolon` on `CREATE TABLE`. Bundle never builds. |
+| `assetExts` | Bundle builds, but the import is an asset object, so `.split` throws. The app boots to **"Failed to parse migration: 0000_init"** at runtime. |
+
+The working setup is a **custom transformer**: `sql-transformer.js` converts `.sql`
+into `module.exports = "<sql text>"` and delegates every other file to Expo's own
+transformer, wired via `transformer.babelTransformerPath` with `sql` in
+`sourceExts` (which is what routes a file through a transformer at all).
+
+Resolve the upstream transformer through
+`getDefaultConfig(__dirname).transformer.babelTransformerPath` — it lives under a
+nested `node_modules`, so a bare `require('@expo/metro-config/build/babel-transformer')`
+resolves to the wrong copy and fails with
+`Cannot read properties of undefined (reading 'transformFile')`.
+
+After changing any of this, restart Metro with `--clear`; the transformer result is cached.
+
+## Folder layout
+`✓` = exists as of Phase 0. Unmarked entries are planned for Phase 1/2.
+
+```
+burn/
+├── CLAUDE.md                 ✓
+├── docs/                     ✓
+├── app.json                  ✓  expo config (scheme, typedRoutes, plugins)
+├── metro.config.js           ✓  registers .sql in assetExts
+├── drizzle.config.ts         ✓  drizzle-kit: schema in, migrations out
+├── vitest.config.ts          ✓  only runs src/lib/**/*.test.ts
+├── app/                      # expo-router routes
+│   ├── (tabs)/
+│   │   ├── _layout.tsx       ✓  bottom tabs
+│   │   ├── index.tsx         ✓  Burn screen (home) — Phase 0 placeholder
+│   │   ├── history.tsx       ✓  placeholder
+│   │   └── settings.tsx      ✓  placeholder
+│   ├── onboarding/           (empty — Phase 1)
+│   │   ├── substance.tsx
+│   │   ├── product.tsx
+│   │   ├── baseline.tsx
+│   │   └── start-date.tsx
+│   ├── plan/                 (empty — Phase 1)
+│   │   └── create.tsx
+│   └── _layout.tsx           ✓  root: migration gate; onboarding gate in Phase 1
+├── src/
+│   ├── db/
+│   │   ├── schema.ts         ✓  Drizzle schema (below)
+│   │   ├── client.ts         ✓  single connection, foreign_keys ON
+│   │   └── migrations/       ✓  0000_init.sql + generated migrations.js
+│   ├── lib/                  # PURE functions only — no React, no DB imports
+│   │   ├── burn.ts           #  burnLifetime, burnBetween, burnRatePerDay
+│   │   ├── taper.ts          #  generatePlan, allowanceFor, shouldOfferAdjust, refit
+│   │   ├── recovered.ts
+│   │   ├── translations.ts   #  selectTranslations(burnCents, catalog)
+│   │   ├── money.ts          ✓  formatLKR, cents helpers (+ tests)
+│   │   └── schemas.ts        ✓  Zod schemas (+ tests)
+│   ├── repo/                 ✓  DB access layer (the only place SQL happens)
+│   │   ├── profiles.ts       ✓
+│   │   ├── logs.ts           ✓  append-only; SQL SUM aggregates
+│   │   └── plans.ts          ✓  create/replace in one transaction
+│   ├── stores/
+│   │   └── useAppStore.ts    #  Zustand: hydrated derived values + refresh()
+│   ├── components/           (empty — Phase 1)
+│   ├── config/
+│   │   ├── presets.ts        ✓  product price presets
+│   │   └── translations.ts   ✓  loss-translation catalog
+│   ├── copy/
+│   │   └── en.ts             ✓  every UI string
+│   └── theme/
+│       └── tokens.ts         ✓  from docs/05-theme.md
+└── seed/
+    └── seed.ts               ✓  generates 10k realistic log rows for perf testing
+```
+
+The seed script is Node-only: it uses the built-in `node:sqlite` (Node 22+), never
+expo-sqlite, and applies the same `0000_init.sql` the app runs — so the seeded
+database is schema-identical to a device one. Output is gitignored.
+
+## Data model (Drizzle / SQLite)
+```ts
+profiles: {
+  id: text (ulid, pk),          // ULID everywhere (ulid npm pkg): lexicographically sortable,
+                                 // so PK order ≈ time order — free win for append-only tables
+  substance: text,              // 'cigarette' | 'alcohol'
+  product_label: text,          // 'Gold Leaf'
+  unit_price_cents: integer,    // current price; historical price lives on each log row
+  baseline_per_day: real,       // units/day before the app
+  start_date: text,             // ISO date — when the habit began
+  created_at: text
+}
+
+log_events: {                   // APPEND-ONLY
+  id: text (ulid, pk),
+  profile_id: text (fk),
+  ts: text,                     // ISO datetime
+  units: real,                  // negative allowed ONLY for undo compensation
+  unit_price_cents: integer,    // price at time of logging
+  created_at: text
+}
+
+taper_plans: {
+  id: text (ulid, pk),
+  profile_id: text (fk),
+  start_date: text,
+  target_date: text,
+  start_rate: real,             // units/day at plan start
+  curve: text,                  // 'linear' (only option in MVP)
+  status: text,                 // 'active' | 'completed' | 'replaced'
+  created_at: text
+}
+```
+Indexes: `log_events(profile_id, ts)`, `taper_plans(profile_id, status)`.
+
+## Derived values (never stored)
+All in `src/lib/`, pure, unit-tested.
+
+**Lifetime burn** — pre-app estimate + logged actuals:
+```
+preAppDays   = days between profile.start_date and app install (first log or profile.created_at)
+preAppBurn   = preAppDays × baseline_per_day × unit_price_cents
+loggedBurn   = Σ (log.units × log.unit_price_cents) for all logs
+burnLifetime = preAppBurn + loggedBurn
+```
+
+**Live ticker (Phase 2)** — the displayed number between events:
+```
+displayed(t) = burnLifetime(lastEventTime) + burnRatePerSecond × secondsSince(lastEventTime)
+burnRatePerSecond = current 7-day avg units/day × unit_price_cents / 86_400
+```
+Purely presentational — reconciles to the true derived value on every log/app-focus.
+
+**Taper allowance (linear)**:
+```
+totalWeeks   = weeksBetween(plan.start_date, plan.target_date)
+weekIndex    = floor(daysSince(plan.start_date) / 7)
+allowance(d) = round( start_rate × (1 − weekIndex / totalWeeks) ), floored at 0
+```
+
+**Recovered**:
+```
+expected  = daysSince(plan.start_date) × plan.start_rate × unit_price_cents
+actual    = burnBetween(plan.start_date, now)
+recovered = expected − actual        // display: max(0, recovered)
+```
+
+**Adjust trigger**: 7-day rolling actual avg > 1.2 × planned avg for that window → offer refit. Refit creates a NEW plan row (status 'active') from today's rolling avg to the same target_date; old plan → 'replaced'.
+
+## State flow
+UI event → `repo/` write (SQLite transaction) → `useAppStore.refresh()` recomputes derived values via `src/lib` → components re-render. No derived value is ever computed inside a component.
+
+## Multi-profile note
+Cigarettes and alcohol are separate profiles. Burn screen shows the ACTIVE profile with a small switcher; a combined "total burn" row appears when 2+ profiles exist. Taper plans are per-profile.
+
+## Performance budgets
+- Cold start to interactive: < 2s on a mid-range Android (this market is Android-first). **Not yet measured** — needs a real device build.
+- Burn computation with 10k rows: < 50ms (SQL SUM aggregate, not JS iteration — `SELECT SUM(units * unit_price_cents)`).
+- APK size: keep < 40MB; no heavy deps in Phase 1. **Not yet measured** — needs an EAS build.
+
+### Measured (Phase 0, seeded 10k rows)
+Measured on the development machine via `node:sqlite`, not on device — a
+mid-range Android will be materially slower, so treat these as a floor rather
+than as the budget being met. Re-measure on device before Phase 3.
+
+| Check | Budget | Measured |
+|---|---|---|
+| Burn aggregate, 10k rows | < 50ms | ~1.1ms (best of 20) |
+
+`EXPLAIN QUERY PLAN` confirms the aggregate resolves as
+`SEARCH log_events USING INDEX log_events_profile_ts_idx (profile_id=?)` —
+it uses the index rather than scanning the table. If that ever changes to a
+`SCAN`, the 10k-row budget is at risk.
