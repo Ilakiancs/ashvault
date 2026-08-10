@@ -1,4 +1,5 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { format } from 'date-fns';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +16,10 @@ import { formatLKR, formatNumber } from '@/lib/money';
 import { selectTranslations } from '@/lib/translations';
 import { appendLog, undoLog } from '@/repo/logs';
 import { loadBurnView, type BurnView } from '@/repo/burnView';
+import { loadPlanView, type PlanView } from '@/repo/planView';
+import { createPlan } from '@/repo/plans';
+import { refitPlan } from '@/lib/taper';
+import { TaperCard } from '@/components/TaperCard';
 import type { LogEvent } from '@/db/schema';
 import { MultiLogSheet } from '@/components/MultiLogSheet';
 import { Snackbar } from '@/components/Snackbar';
@@ -42,12 +47,44 @@ export default function BurnScreen() {
   // The most recent log, while its undo window is open.
   const [pending, setPending] = useState<PendingLog | null>(null);
   const [multiOpen, setMultiOpen] = useState(false);
+  // The active taper plan for this habit, or null when none exists.
+  const [planView, setPlanView] = useState<PlanView | null>(null);
 
   const refresh = useCallback(async (profileId?: string) => {
     const next = await loadBurnView(profileId ?? undefined);
     setView(next);
-    if (next) setActiveId(next.profile.id);
+    if (next) {
+      setActiveId(next.profile.id);
+      setPlanView(await loadPlanView(next.profile.id));
+    } else {
+      setPlanView(null);
+    }
   }, []);
+
+  /**
+   * Refit the plan to what the user is actually doing (5.5).
+   * The old plan is archived by createPlan's transaction, never deleted.
+   */
+  const onAdjustPlan = useCallback(async () => {
+    if (!view || !planView) return;
+    const refit = refitPlan({
+      plan: {
+        startDate: planView.plan.startDate,
+        targetDate: planView.plan.targetDate,
+        startRate: planView.plan.startRate,
+      },
+      today: format(new Date(), 'yyyy-MM-dd'),
+      actualPerDay: Math.max(1, Math.round(planView.recentPerDay)),
+    });
+
+    await createPlan({
+      profileId: view.profile.id,
+      startDate: refit.startDate,
+      targetDate: refit.targetDate,
+      startRate: refit.startRate,
+    });
+    await refresh(view.profile.id);
+  }, [view, planView, refresh]);
 
   // Reload on focus so a profile edited in settings is reflected here.
   useFocusEffect(
@@ -170,12 +207,24 @@ export default function BurnScreen() {
           </View>
         ) : null}
 
-        {/* No plan yet: a quiet invitation, not a demand. */}
-        <Card style={styles.planCard}>
-          <Text style={styles.cardHeading}>{copy.taper.emptyTitle}</Text>
-          <Text style={styles.cardDetail}>{copy.taper.emptyDetail}</Text>
-          <GhostButton label={copy.taper.empty} onPress={() => {}} />
-        </Card>
+        {planView ? (
+          <TaperCard view={planView} onAdjust={onAdjustPlan} />
+        ) : (
+          /* No plan yet: a quiet invitation, not a demand. */
+          <Card style={styles.planCard}>
+            <Text style={styles.cardHeading}>{copy.taper.emptyTitle}</Text>
+            <Text style={styles.cardDetail}>{copy.taper.emptyDetail}</Text>
+            <GhostButton
+              label={copy.taper.empty}
+              onPress={() =>
+                router.push({
+                  pathname: '/plan/create',
+                  params: { profileId: view.profile.id },
+                })
+              }
+            />
+          </Card>
+        )}
 
         {/* This month is a different figure from the lifetime hero, so it does
             not violate the "never render the same metric twice" rule. */}

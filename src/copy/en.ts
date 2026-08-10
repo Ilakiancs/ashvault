@@ -64,6 +64,18 @@ export const copy = {
     adjustAction: 'Adjust plan',
     minLength: 'Minimum plan length is 2 weeks',
     maxLength: 'Maximum plan length is 26 weeks',
+    /** Plan creation screen. */
+    createTitle: 'How long do you want to take?',
+    createHint: 'Your daily amount steps down once a week until it reaches zero.',
+    weeksLabel: (weeks: number) => `${weeks} weeks`,
+    startingAt: (units: number) => `Starting at ${units} a day`,
+    targetLabel: (date: string) => `Zero by ${date}`,
+    createAction: 'Start the plan',
+    /** Today card on the burn screen. */
+    todayTitle: 'Today',
+    allowanceToday: (allowance: number) => `${allowance} allowed today`,
+    noneLeft: 'None left today',
+    endPlan: 'End plan',
   },
 
   recovered: {

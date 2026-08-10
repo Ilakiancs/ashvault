@@ -58,9 +58,13 @@ User story: as a user, I set a quit date and get a daily allowance that steps do
 - Recalculate: if the 7-day rolling average exceeds the planned curve by > 20%, offer one-tap "adjust plan" which re-fits the curve from today's actual average to the same target date.
 
 Acceptance:
-- [ ] `allowanceFor()` unit-tested across plan boundaries (start day, week boundaries, target date, post-target).
-- [ ] Overage never produces the word "failed", "broke", or a red full-screen state.
-- [ ] Plan adjust preserves target date and history.
+- [x] `allowanceFor()` unit-tested across plan boundaries (start day, week boundaries, target date, post-target). *(32 tests, incl. a monotonicity check that the allowance never steps back up.)*
+- [x] Overage never produces the word "failed", "broke", or a red full-screen state. *(Shown as a neutral "N over today".)*
+- [x] Plan adjust preserves target date and history. *(Verified: old plan → 'replaced', never deleted; exactly one active plan at all times.)*
+
+Note: because weeks are held flat by design, a target date that is not a whole
+number of weeks from the start lands inside a step rather than on its edge — the
+allowance reaches zero at the end of that week. `refitPlan` inherits this.
 
 ## F5 — Recovered money
 User story: as a user on a plan, I see money I've saved vs. my old baseline, framed as earnings.
