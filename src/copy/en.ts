@@ -41,6 +41,13 @@ export const copy = {
     multiple: (count: number, price: string) => `Log ${count} — ${price}`,
     undo: 'Undo',
     undone: 'Removed from your log',
+    /** Snackbar line after a single log. */
+    loggedOne: (price: string) => `Logged one · ${price}`,
+    /** Snackbar line after logging several at once. */
+    loggedMany: (count: number, total: string) => `Logged ${count} · ${total}`,
+    /** Long-press sheet. */
+    multiTitle: 'How many?',
+    multiHint: 'Long-press the log button any time to add several at once.',
   },
 
   taper: {

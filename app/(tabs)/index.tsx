@@ -13,9 +13,18 @@ import { LOSS_TRANSLATIONS } from '@/config/translations';
 import { copy } from '@/copy/en';
 import { formatLKR, formatNumber } from '@/lib/money';
 import { selectTranslations } from '@/lib/translations';
-import { appendLog } from '@/repo/logs';
+import { appendLog, undoLog } from '@/repo/logs';
 import { loadBurnView, type BurnView } from '@/repo/burnView';
+import type { LogEvent } from '@/db/schema';
+import { MultiLogSheet } from '@/components/MultiLogSheet';
+import { Snackbar } from '@/components/Snackbar';
 import { color, font, space, touch, type } from '@/theme/tokens';
+
+/** A log awaiting its undo window, with the message to show while it is open. */
+type PendingLog = {
+  event: LogEvent;
+  message: string;
+};
 
 /**
  * Burn screen (home) — F2.
@@ -30,6 +39,9 @@ export default function BurnScreen() {
   const [view, setView] = useState<BurnView | null | undefined>(undefined);
   // Which habit is on screen. Null means "whichever comes first".
   const [activeId, setActiveId] = useState<string | null>(profileId ?? null);
+  // The most recent log, while its undo window is open.
+  const [pending, setPending] = useState<PendingLog | null>(null);
+  const [multiOpen, setMultiOpen] = useState(false);
 
   const refresh = useCallback(async (profileId?: string) => {
     const next = await loadBurnView(profileId ?? undefined);
@@ -47,15 +59,40 @@ export default function BurnScreen() {
     }, [refresh]),
   );
 
-  const onLog = useCallback(async () => {
-    if (!view) return;
-    await appendLog({
-      profileId: view.profile.id,
-      units: 1,
-      unitPriceCents: view.profile.unitPriceCents,
-    });
-    await refresh(view.profile.id);
-  }, [view, refresh]);
+  /**
+   * Log `units` and offer an undo.
+   *
+   * The written row is held so undo can write its exact inverse — including the
+   * price captured at the time, which may differ from the profile's current one.
+   */
+  const logUnits = useCallback(
+    async (units: number) => {
+      if (!view) return;
+      const written = await appendLog({
+        profileId: view.profile.id,
+        units,
+        unitPriceCents: view.profile.unitPriceCents,
+      });
+
+      const total = formatLKR(units * view.profile.unitPriceCents);
+      setPending({
+        event: written,
+        message:
+          units === 1 ? copy.log.loggedOne(total) : copy.log.loggedMany(units, total),
+      });
+
+      await refresh(view.profile.id);
+    },
+    [view, refresh],
+  );
+
+  /** Undo never deletes: it appends the compensating negative row. */
+  const onUndo = useCallback(async () => {
+    if (!pending) return;
+    await undoLog(pending.event);
+    setPending(null);
+    await refresh(view?.profile.id);
+  }, [pending, refresh, view]);
 
   if (view === undefined) {
     return (
@@ -150,13 +187,33 @@ export default function BurnScreen() {
 
       {/* Primary action sits in the thumb zone, above the tab bar. */}
       <View style={styles.actionBar}>
+        {pending ? (
+          <Snackbar
+            message={pending.message}
+            actionLabel={copy.log.undo}
+            onAction={onUndo}
+            onDismiss={() => setPending(null)}
+          />
+        ) : null}
+
         <PrimaryButton
           label={
             isCigarette ? copy.log.button(priceLabel) : copy.log.buttonDrink(priceLabel)
           }
-          onPress={onLog}
+          onPress={() => void logUnits(1)}
+          onLongPress={() => setMultiOpen(true)}
         />
       </View>
+
+      <MultiLogSheet
+        visible={multiOpen}
+        unitPriceCents={view.profile.unitPriceCents}
+        onCancel={() => setMultiOpen(false)}
+        onConfirm={(units) => {
+          setMultiOpen(false);
+          void logUnits(units);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -251,5 +308,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.s5,
     paddingTop: space.s3,
     paddingBottom: space.s4,
+    gap: space.s3,
   },
 });

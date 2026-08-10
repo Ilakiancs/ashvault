@@ -66,6 +66,8 @@ export const color = {
   hairline: '#dce3ea',
   /** Disabled fill. */
   disabled: '#d5dce4',
+  /** Dimming layer behind a modal sheet — pushes the background back. */
+  scrim: 'rgba(22,32,43,0.32)',
 } as const;
 
 /** Spacing scale s1–s7. No off-scale values anywhere in the app. */

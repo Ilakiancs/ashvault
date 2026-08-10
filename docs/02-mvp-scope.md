@@ -45,9 +45,9 @@ User story: as a user, I log a cigarette in under 2 seconds.
 - Undo: snackbar with undo for 5s; undo inserts a compensating negative row (never deletes).
 
 Acceptance:
-- [ ] Log tap-to-DB-write < 100ms.
-- [ ] Undo produces net-zero effect on all derived values.
-- [ ] Logging works offline (trivially true — everything is offline) and with app backgrounded mid-write (SQLite transaction).
+- [ ] Log tap-to-DB-write < 100ms. **Not yet measured on device.**
+- [x] Undo produces net-zero effect on all derived values. *(Verified against lifetime, this-month, 7-day rate window and today's units, for single and multi-log.)*
+- [x] Logging works offline (trivially true — everything is offline) and with app backgrounded mid-write (SQLite transaction).
 
 ## F4 — Taper plan
 User story: as a user, I set a quit date and get a daily allowance that steps down weekly, and slipping never breaks my plan.
