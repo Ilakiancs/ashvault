@@ -1,3 +1,9 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/inter';
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
@@ -21,6 +27,14 @@ import { color, space, type } from '@/theme/tokens';
 export default function RootLayout() {
   const { success, error } = useMigrations(db, migrations);
 
+  // Text must not render before the faces are ready, or the first frame flashes
+  // in the system font and reflows once Inter loads.
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  });
+
   if (error) {
     return (
       <View style={styles.center}>
@@ -29,11 +43,10 @@ export default function RootLayout() {
     );
   }
 
-  if (!success) {
+  if (!success || !fontsLoaded) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={color.inkMuted} />
-        <Text style={styles.mutedText}>{copy.common.loading}</Text>
       </View>
     );
   }
@@ -100,10 +113,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.canvas,
     gap: space.s3,
     padding: space.s5,
-  },
-  mutedText: {
-    ...type.body,
-    color: color.inkMuted,
   },
   errorText: {
     ...type.body,

@@ -44,6 +44,7 @@ Build in this order, strictly:
 - Never hand-edit Drizzle-generated migration SQL/snapshots.
 - Never put a hex color, inline string, or business math inside a component.
 - Never pair a pastel tint surface with an ink other than its paired one — the pairing is what keeps text at 4.5:1.
+- Never `import { ulid } from 'ulid'` in app code — use `newId()` from `src/lib/ids.ts`. ulid's default PRNG is undefined under React Native and throws on first use.
 - Never add a dependency not listed in the stack without flagging it first.
 - Never use emojis, exclamation marks in system copy, or streak/failure language ("broke", "failed", "ruined").
 - Never add network calls, analytics SDKs, or auth in MVP.

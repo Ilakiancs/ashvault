@@ -90,11 +90,21 @@ first pass read as dull brick.
 
 Two weights only: 400 and 500. Load via expo-font / @expo-google-fonts.
 
-**Not yet installed.** Phase 0 uses the platform default font; `font.size` and
-`font.weight` tokens exist in `src/theme/tokens.ts` but no custom family is loaded.
-Add `expo-font` + the Google Fonts packages when the theme lands in Phase 2 — until
-then, verify tabular numerals still line up, since the platform default may not have
-them. Money values already spread the `font.tabularNums` token.
+**Installed.** Inter is loaded via `expo-font` + `@expo-google-fonts/inter` in
+`app/_layout.tsx`, which holds rendering until the faces are ready so the first
+frame never flashes in the system font.
+
+React Native does **not** synthesise weights from one file — each weight is a
+separate family name. `fontWeight` alone silently does nothing on Android, so
+every `type` entry carries a matching `fontFamily` from the `family` token:
+
+| Token | Family |
+|---|---|
+| `family.regular` | `Inter_400Regular` |
+| `family.medium` | `Inter_500Medium` |
+| `family.semibold` | `Inter_600SemiBold` |
+
+Inter has true tabular numerals, so `font.tabularNums` now does what it claims.
 
 ## Spacing and shape
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32 (token names s1–s7). No off-scale values.

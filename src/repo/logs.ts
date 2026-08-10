@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { ulid } from 'ulid';
 
+import { newId } from '@/lib/ids';
 import { db } from '@/db/client';
 import { logEvents, type LogEvent } from '@/db/schema';
 
@@ -21,7 +21,7 @@ export async function appendLog(input: AppendLogInput): Promise<LogEvent> {
   const [row] = await db
     .insert(logEvents)
     .values({
-      id: ulid(),
+      id: newId(),
       profileId: input.profileId,
       units: input.units,
       unitPriceCents: input.unitPriceCents,

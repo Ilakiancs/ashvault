@@ -4,8 +4,8 @@ import type { TextStyle, ViewStyle } from 'react-native';
  * Design tokens — the single source of truth for color, spacing, radius and type.
  * See docs/05-theme.md.
  *
- * Light, soft-UI identity: a cool off-white ground, white cards lifted by soft
- * shadows, and pastel tint surfaces that give each metric its own quiet colour.
+ * Light, soft-UI identity: a near-white neutral ground, white cards lifted by
+ * tight shadows, and crisp pastel tints that give each metric its own colour.
  *
  * Token-first rule: if a screen needs a colour that has no token here, add the
  * token here first. Components must never contain a hex literal.
@@ -106,42 +106,61 @@ export const radius = {
  * legible. Each entry is a complete, ready-to-spread TextStyle so a screen
  * cannot accidentally pair a size with the wrong tracking.
  */
+/**
+ * Font families, keyed by the weight they carry.
+ *
+ * React Native does not synthesise weights from a single file — each weight is
+ * a separate family name. So `fontWeight` alone would silently do nothing on
+ * Android; the family is what actually selects the cut.
+ */
+export const family = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+} as const;
+
 export const type = {
   hero: {
     fontSize: 44,
     lineHeight: 48,
     letterSpacing: -1.1,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
   money: {
     fontSize: 20,
     lineHeight: 26,
     letterSpacing: -0.3,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
   title: {
     fontSize: 24,
     lineHeight: 30,
     letterSpacing: -0.5,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
   heading: {
     fontSize: 17,
     lineHeight: 23,
     letterSpacing: -0.2,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
   body: {
     fontSize: 16,
     lineHeight: 24,
     letterSpacing: 0,
     fontWeight: '400',
+    fontFamily: family.regular,
   },
   bodySmall: {
     fontSize: 14,
     lineHeight: 20,
     letterSpacing: 0.1,
     fontWeight: '400',
+    fontFamily: family.regular,
   },
   /** The large value inside a stat chip. */
   chipValue: {
@@ -149,24 +168,28 @@ export const type = {
     lineHeight: 32,
     letterSpacing: -0.6,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
   label: {
     fontSize: 13,
     lineHeight: 18,
     letterSpacing: 0.3,
     fontWeight: '500',
+    fontFamily: family.medium,
   },
   caption: {
     fontSize: 12,
     lineHeight: 16,
     letterSpacing: 0.4,
     fontWeight: '400',
+    fontFamily: family.regular,
   },
   button: {
     fontSize: 16,
     lineHeight: 20,
     letterSpacing: 0.1,
     fontWeight: '600',
+    fontFamily: family.semibold,
   },
 } as const satisfies Record<string, TextStyle>;
 
@@ -233,7 +256,16 @@ export const touch = {
   minTarget: 44,
 } as const;
 
-export const tokens = { color, space, radius, type, font, elevation, touch } as const;
+export const tokens = {
+  color,
+  space,
+  radius,
+  type,
+  family,
+  font,
+  elevation,
+  touch,
+} as const;
 
 export type Color = keyof typeof color;
 export type Space = keyof typeof space;

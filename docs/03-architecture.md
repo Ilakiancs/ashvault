@@ -16,7 +16,8 @@ Treat this table as the source of truth; `package.json` carries the ranges.
 | Validation | Zod | 4.4.3 | Schemas in `src/lib/schemas.ts`. v4, not v3 |
 | Tests | Vitest | 3.2.7 | Pure logic in `src/lib` only needs coverage |
 | Lists | @shopify/flash-list | 2.0.2 | History screen. Pinned by `expo install` |
-| IDs | ulid | 2.4.0 | ULID primary keys on every table |
+| IDs | ulid | 2.4.0 | ULID primary keys on every table — via `src/lib/ids.ts`, never imported directly |
+| Fonts | Inter (expo-font) | 57.0.1 | 400/500/600; each weight is a separate family name |
 | TypeScript | typescript | 6.0.3 | strict + `noUncheckedIndexedAccess` |
 
 ### React version pin
@@ -26,6 +27,20 @@ Treat this table as the source of truth; `package.json` carries the ranges.
 constraints are mutually exclusive, and 19.2.8 satisfies every actual peer range.
 `expo install --check` will keep flagging it — that warning is expected. Do not
 "fix" it by downgrading React or by installing with `--legacy-peer-deps`.
+
+### ULID generation
+`ulid` looks for `crypto.getRandomValues` (browser) then Node's `crypto`, and
+finds **neither** in React Native — so its default PRNG resolves to `undefined`
+and throws `TypeError: undefined is not a function` on the first id generated.
+This surfaced as a crash the moment the log button was tapped.
+
+`src/lib/ids.ts` therefore supplies expo-crypto's CSPRNG explicitly and is the
+**only** id source in the app; repo files must never `import { ulid } from 'ulid'`.
+It also uses `monotonicFactory`, so two ids made in the same millisecond still
+sort in creation order — which is what lets ULID primary-key order stand in for
+time order on `log_events`.
+
+`seed/seed.ts` is exempt: it runs under Node, where ulid's own crypto path works.
 
 ### Metro and `.sql` files
 The drizzle-kit generated `src/db/migrations/migrations.js` imports `0000_init.sql`

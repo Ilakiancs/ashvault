@@ -1,6 +1,6 @@
 import { count, eq } from 'drizzle-orm';
-import { ulid } from 'ulid';
 
+import { newId } from '@/lib/ids';
 import { db } from '@/db/client';
 import { profiles, type Profile } from '@/db/schema';
 import type { Substance } from '@/lib/schemas';
@@ -22,7 +22,7 @@ export type CreateProfileInput = {
 export async function createProfile(input: CreateProfileInput): Promise<Profile> {
   const [row] = await db
     .insert(profiles)
-    .values({ id: ulid(), ...input })
+    .values({ id: newId(), ...input })
     .returning();
 
   if (!row) throw new Error('Failed to create profile');

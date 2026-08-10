@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { ulid } from 'ulid';
 
+import { newId } from '@/lib/ids';
 import { db } from '@/db/client';
 import { taperPlans, type TaperPlan } from '@/db/schema';
 
@@ -44,7 +44,7 @@ export async function createPlan(input: CreatePlanInput): Promise<TaperPlan> {
     const [row] = await tx
       .insert(taperPlans)
       .values({
-        id: ulid(),
+        id: newId(),
         profileId: input.profileId,
         startDate: input.startDate,
         targetDate: input.targetDate,
