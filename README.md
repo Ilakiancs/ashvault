@@ -42,15 +42,50 @@ npm run seed       # 10k fake log rows for perf testing
 - Append-only event log; undo = compensating negative row.
 - No emojis in UI. Sentence case. Tabular numerals for money.
 
-## Next up (Phase 1)
-Core features with plain UI, in order: onboarding (F1), burn screen (F2), one-tap
-logging with undo (F3), taper plan (F4), recovered money (F5), loss translations
-(F6), history (F7). Each is done when its acceptance criteria in
-`docs/02-mvp-scope.md` pass. The burn math in `src/lib/burn.ts` comes first —
-F2 depends on its unit-test fixtures.
+## Device builds (EAS)
+The app runs in Expo Go for day-to-day work. A **device build** is needed to
+measure the performance budgets and to verify the share-card export, neither of
+which the simulator can answer honestly.
+
+Everything except the authenticated steps is already configured: `eas.json`
+carries the build profiles, and `expo prebuild` succeeds cleanly on both
+platforms (verified — no plugin or config errors).
+
+```bash
+npx eas-cli login                                    # interactive, needs an Expo account
+npx eas-cli build --profile development --platform ios
+npx eas-cli build --profile development --platform android
+```
+
+Profiles in `eas.json`:
+
+| Profile | Use |
+|---|---|
+| `development` | Dev client on a real device (Android APK, iOS device) |
+| `development-simulator` | Dev client for the iOS simulator |
+| `preview` | Internal distribution APK |
+| `production` | Store build (Android app bundle) |
+
+The `ios/` and `android/` folders are generated and gitignored — run
+`npm run prebuild` to recreate them; never edit them by hand.
+
+## What's built
+Every MVP feature is implemented: onboarding and multi-profile (F1), burn screen
+(F2), one-tap and multi-log with undo (F3), taper plan with refit (F4), recovered
+money (F5), loss translations with user-editable values (F6), history (F7), the
+share card (F8), and settings with export and delete-all.
+
+Still open:
+
+| Item | Why |
+|---|---|
+| Live ticker (3.4) | Needs `react-native-reanimated`; deliberately not installed |
+| Perf budgets (cold start, log write, export, APK size) | Need a device build — simulator numbers would not be honest |
+| Fonts (Space Grotesk / Inter) | Platform default still in use |
 
 ## Kickoff prompt for Claude Code
-> Read CLAUDE.md and all files in docs/. Phase 0 is done. Start Phase 1 from the
-> build order: write `src/lib/burn.ts` (burnLifetime, burnBetween, burnRatePerDay)
-> with Vitest fixtures, then build the onboarding flow (F1). Keep the UI plain —
-> theme and animation are Phase 2.
+> Read CLAUDE.md and all files in docs/. Every MVP feature is built; see
+> "What's built" above. Run an EAS development build, install it on a device, and
+> measure the performance budgets in `docs/03-architecture.md` — cold start, log
+> tap-to-write, share export, and APK size. Report the real numbers and check off
+> the acceptance criteria in `docs/02-mvp-scope.md` that they satisfy.
