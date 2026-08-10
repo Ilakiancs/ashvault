@@ -124,6 +124,16 @@ export const copy = {
      */
     priceChangeNote: 'Changing this affects future logs only. Past logs keep the price you paid then.',
     saved: 'Saved',
+    data: 'Your data',
+    exportDetail: 'Everything on this device, as a JSON file you can keep.',
+    deleteAllDetail: 'Removes every habit, log and plan from this device.',
+    deleteConfirmAction: 'Delete everything',
+    exportFailed: 'Could not export right now. Try again.',
+    /** Plan section. */
+    activePlan: (weeks: number) => `Taper plan · ${weeks} weeks`,
+    noPlan: 'No taper plan yet',
+    endPlanConfirm: 'End this plan? Your logs and history stay.',
+    endPlanAction: 'End plan',
   },
 
   onboarding: {
