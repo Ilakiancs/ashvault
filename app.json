@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Burn",
-    "slug": "burn",
+    "slug": "ashvault",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -38,6 +38,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fed896e6-8149-4720-8799-55075abdebe2"
+      }
+    },
+    "owner": "ashvaults-team"
   }
 }
