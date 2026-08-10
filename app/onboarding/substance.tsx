@@ -25,7 +25,7 @@ export default function SubstanceStep() {
       onNext={() => router.push('/onboarding/product')}
       onBack={() => router.back()}
       nextDisabled={choice === null}
-      disabledReason={choice === null ? copy.onboarding.substanceHint : undefined}
+      disabledReason={choice === null ? copy.onboarding.substanceMissing : undefined}
     >
       <View style={styles.options}>
         {OPTIONS.map((option) => (

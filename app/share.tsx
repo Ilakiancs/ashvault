@@ -171,6 +171,8 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     paddingHorizontal: space.s5,
+    // Extra room at the bottom so the format toggle clears the Share button.
+    paddingBottom: space.s4,
     gap: space.s4,
   },
   title: {

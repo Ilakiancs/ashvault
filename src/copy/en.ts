@@ -174,6 +174,8 @@ export const copy = {
     startMonthLabel: 'Month',
     startDateMissing: 'Choose the year you started',
     substanceHint: 'You can add the other one later.',
+    /** Why Next is unavailable — must not repeat the hint below it. */
+    substanceMissing: 'Choose what you want to track',
     productHint: 'Prices are what you pay per unit today.',
     next: 'Next',
     back: 'Back',

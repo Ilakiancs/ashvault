@@ -37,17 +37,28 @@ export async function loadHistory(
   const now = new Date();
   const from = subDays(now, days);
 
-  // Group by local calendar day. SQLite stores ISO strings, so slicing the
-  // date portion is both correct and index-friendly.
+  /**
+   * Group by LOCAL calendar day, not UTC.
+   *
+   * Slicing the ISO string would group by UTC, which files anything logged
+   * between local midnight and the UTC offset under the previous day. In
+   * Sri Lanka (UTC+5:30) that is every log between 00:00 and 05:30 — a late
+   * night cigarette would appear on yesterday's row while the taper card,
+   * which uses local midnight, counts it as today.
+   *
+   * SQLite's `localtime` modifier applies the device's offset, so both agree.
+   */
+  const localDay = sql<string>`date(${logEvents.ts}, 'localtime')`;
+
   const rows = await db
     .select({
-      date: sql<string>`substr(${logEvents.ts}, 1, 10)`,
+      date: localDay,
       units: sql<number>`coalesce(sum(${logEvents.units}), 0)`,
       burnCents: sql<number>`coalesce(sum(${logEvents.units} * ${logEvents.unitPriceCents}), 0)`,
     })
     .from(logEvents)
     .where(and(eq(logEvents.profileId, profileId), gte(logEvents.ts, from.toISOString())))
-    .groupBy(sql`substr(${logEvents.ts}, 1, 10)`);
+    .groupBy(localDay);
 
   const byDate = new Map(rows.map((row) => [row.date, row]));
 
