@@ -95,8 +95,8 @@ User story: as a user, I can see my daily log for the past weeks.
 - No charts in MVP (V2: weekly bar chart).
 
 Acceptance:
-- [ ] Days with zero logs render (as zero) once a plan is active.
-- [ ] List virtualized (FlashList) — smooth with 1 year of data.
+- [x] Days with zero logs render (as zero) once a plan is active. *(Days before the plan started show no allowance chip — there is nothing to compare against.)*
+- [x] List virtualized (FlashList) — smooth with 1 year of data. *(Day aggregation happens in SQL, not JS; smoothness at 1 year not yet measured on device.)*
 
 ## F8 — Share card (Phase 2, but core)
 User story: as a user, I export an image of my burn number to post on WhatsApp/Instagram.

@@ -95,6 +95,9 @@ export const copy = {
     dayUnits: (units: number) => `${units} logged`,
     underAllowance: (count: number) => `${count} under`,
     overAllowance: (count: number) => `${count} over`,
+    /** A day within a plan where the user logged nothing at all. */
+    noneLogged: 'None',
+    onAllowance: 'On target',
   },
 
   settings: {

@@ -1,0 +1,105 @@
+import { eachDayOfInterval, format, parseISO, subDays } from 'date-fns';
+import { and, eq, gte, sql } from 'drizzle-orm';
+
+import { db } from '@/db/client';
+import { logEvents } from '@/db/schema';
+import { allowanceFor } from '@/lib/taper';
+import { getActivePlan } from './plans';
+
+/**
+ * The daily history list (F7).
+ *
+ * Aggregation happens in SQL rather than by iterating rows in JS, so a year of
+ * logs stays cheap — the same reason the burn total uses a SUM aggregate.
+ */
+
+export type HistoryDay = {
+  /** ISO date, YYYY-MM-DD. */
+  date: string;
+  /** Net units logged that day; undo rows have already cancelled out. */
+  units: number;
+  /** Money burned that day, in cents. */
+  burnCents: number;
+  /**
+   * Units the plan allowed that day, or null when no plan covers it.
+   * Days before the plan started have no allowance to compare against.
+   */
+  allowance: number | null;
+};
+
+/** How far back the list reaches by default. */
+const DEFAULT_DAYS = 90;
+
+export async function loadHistory(
+  profileId: string,
+  days = DEFAULT_DAYS,
+): Promise<HistoryDay[]> {
+  const now = new Date();
+  const from = subDays(now, days);
+
+  // Group by local calendar day. SQLite stores ISO strings, so slicing the
+  // date portion is both correct and index-friendly.
+  const rows = await db
+    .select({
+      date: sql<string>`substr(${logEvents.ts}, 1, 10)`,
+      units: sql<number>`coalesce(sum(${logEvents.units}), 0)`,
+      burnCents: sql<number>`coalesce(sum(${logEvents.units} * ${logEvents.unitPriceCents}), 0)`,
+    })
+    .from(logEvents)
+    .where(and(eq(logEvents.profileId, profileId), gte(logEvents.ts, from.toISOString())))
+    .groupBy(sql`substr(${logEvents.ts}, 1, 10)`);
+
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+
+  const plan = await getActivePlan(profileId);
+  const shape = plan
+    ? {
+        startDate: plan.startDate,
+        targetDate: plan.targetDate,
+        startRate: plan.startRate,
+      }
+    : null;
+
+  /**
+   * Once a plan is active, every day in range is rendered — including days with
+   * nothing logged, which are meaningful (a zero day is a good day). Without a
+   * plan, only days that actually have logs appear.
+   */
+  const days_ = eachDayOfInterval({ start: from, end: now })
+    .map((day) => format(day, 'yyyy-MM-dd'))
+    .reverse();
+
+  const result: HistoryDay[] = [];
+  for (const date of days_) {
+    const row = byDate.get(date);
+    const inPlan = shape !== null && date >= shape.startDate;
+
+    if (!row && !inPlan) continue;
+
+    result.push({
+      date,
+      units: row?.units ?? 0,
+      burnCents: Math.round(row?.burnCents ?? 0),
+      allowance: inPlan && shape ? allowanceFor(shape, date) : null,
+    });
+  }
+
+  return result;
+}
+
+/** Groups history days under a month heading for sticky section headers. */
+export function groupByMonth(days: HistoryDay[]): { month: string; days: HistoryDay[] }[] {
+  const groups: { month: string; days: HistoryDay[] }[] = [];
+
+  for (const day of days) {
+    const month = format(parseISO(day.date), 'MMMM yyyy');
+    const last = groups[groups.length - 1];
+    if (last && last.month === month) {
+      last.days.push(day);
+    } else {
+      groups.push({ month, days: [day] });
+    }
+  }
+
+  return groups;
+}
