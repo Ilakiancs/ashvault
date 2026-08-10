@@ -12,19 +12,25 @@ import type { TextStyle, ViewStyle } from 'react-native';
  */
 
 export const color = {
-  /** App background — cool grey-blue, so white cards read as lifted. */
-  canvas: '#e8edf2',
+  /**
+   * App background — a near-white neutral grey.
+   *
+   * Deliberately close to the card colour: the separation comes from the card
+   * shadow, not from a heavy grey ground. A blue-tinted canvas reads as older
+   * Material design, so this stays neutral.
+   */
+  canvas: '#f6f7f9',
   /** Primary card surface. */
   surface: '#ffffff',
   /** Recessed surface for wells and tracks inside a white card. */
-  surfaceSunken: '#f1f4f8',
+  surfaceSunken: '#f1f2f5',
   /** Pressed state for a white surface. */
-  surfacePressed: '#e9eef4',
+  surfacePressed: '#e9ebef',
 
   /** Primary text. Near-black, never pure black. */
-  ink: '#16202b',
+  ink: '#0f1419',
   /** Secondary text — meets 4.5:1 on canvas and surface. */
-  inkMuted: '#5c6b7a',
+  inkMuted: '#5b6570',
   /** Text on a saturated fill. */
   onAccent: '#ffffff',
 
@@ -36,38 +42,38 @@ export const color = {
    * variant used wherever the colour carries words. Every text pairing here
    * clears 4.5:1 on both `surface` and `canvas` — see docs/05-theme.md.
    */
-  ember: '#b83a24',
-  emberPressed: '#962e1c',
-  emberText: '#b83a24',
+  ember: '#dc2626',
+  emberPressed: '#b91c1c',
+  emberText: '#c2261f',
   /** Recovered / positive. */
-  sage: '#26744a',
-  sageText: '#26744a',
+  sage: '#15803d',
+  sageText: '#15803d',
   /** Progress and money accents. */
-  gold: '#8a6516',
-  goldText: '#8a6516',
+  gold: '#a16207',
+  goldText: '#a16207',
 
   /* ---- Pastel tints. Each metric gets its own quiet surface. ---- */
   /** Burn / loss contexts. */
-  tintPeach: '#fbdfd6',
-  tintPeachInk: '#8f3823',
+  tintPeach: '#ffe8e3',
+  tintPeachInk: '#9f2d16',
   /** Recovered / positive contexts. */
-  tintMint: '#d8ecdd',
-  tintMintInk: '#245c39',
+  tintMint: '#dcf5e4',
+  tintMintInk: '#166534',
   /** Neutral informational contexts. */
-  tintSky: '#d8e6f5',
-  tintSkyInk: '#22496f',
+  tintSky: '#e0edfd',
+  tintSkyInk: '#1d4ed8',
   /** Plan / progress contexts. */
-  tintLilac: '#e3e0f3',
-  tintLilacInk: '#443a72',
+  tintLilac: '#eae7fb',
+  tintLilacInk: '#5b21b6',
 
   /** Unfilled portion of a progress track. */
-  track: '#dde4ec',
+  track: '#e4e6eb',
   /** Hairline separator, used sparingly — shadow and surface do most of the work. */
-  hairline: '#dce3ea',
+  hairline: '#e4e6eb',
   /** Disabled fill. */
-  disabled: '#d5dce4',
+  disabled: '#dcdfe4',
   /** Dimming layer behind a modal sheet — pushes the background back. */
-  scrim: 'rgba(22,32,43,0.32)',
+  scrim: 'rgba(15,20,25,0.4)',
   /** Explicit absence of colour, e.g. the unused edges of a CSS triangle. */
   transparent: 'transparent',
 } as const;
@@ -200,21 +206,25 @@ export const font = {
  */
 export const elevation = {
   none: {},
-  /** Standard resting card. */
+  /**
+   * Standard resting card. Tighter and lighter than a broad ambient shadow —
+   * the canvas now sits close to the card colour, so the lift comes from a
+   * crisp near-edge shadow rather than a large soft cloud.
+   */
   card: {
-    shadowColor: '#1d2b3a',
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
+    shadowColor: '#0f1419',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   /** The primary CTA sits slightly higher than the cards. */
   button: {
-    shadowColor: '#a3301c',
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    shadowColor: '#dc2626',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
   },
 } as const satisfies Record<string, ViewStyle>;
 

@@ -1,8 +1,12 @@
 # 05 — Theme
 
-**Light, soft-UI app.** A cool off-white ground, white cards lifted by soft
-shadows, and pastel tint surfaces that give each metric its own quiet colour.
+**Light, soft-UI app.** A near-white neutral ground, white cards lifted by tight
+shadows, and crisp pastel tints that give each metric its own quiet colour.
 A dark theme is post-MVP.
+
+Greys stay **neutral, never blue-tinted** — a blue-grey canvas is what dates a
+light interface. The ground sits close to the card colour so the page reads as
+airy rather than as cards floating on a heavy slab.
 
 > Changed from the original dark-navy direction. The founder chose a light,
 > pastel reference; this document and `src/theme/tokens.ts` were rewritten to
@@ -15,16 +19,16 @@ never contain a hex literal.
 ### Ground and surfaces
 | Token | Hex | Role |
 |---|---|---|
-| `canvas` | `#e8edf2` | App background — cool grey-blue, so white cards read as lifted |
+| `canvas` | `#f6f7f9` | App background — near-white neutral. Deliberately close to the card colour; separation comes from the shadow, not a heavy grey ground |
 | `surface` | `#ffffff` | Primary card |
-| `surfaceSunken` | `#f1f4f8` | Recessed wells inside a white card (secondary buttons, tracks) |
-| `surfacePressed` | `#e9eef4` | Pressed state for a white surface |
+| `surfaceSunken` | `#f1f2f5` | Recessed wells inside a white card (secondary buttons, tracks) |
+| `surfacePressed` | `#e9ebef` | Pressed state for a white surface |
 
 ### Text
 | Token | Hex | Role |
 |---|---|---|
-| `ink` | `#16202b` | Primary text. Near-black, never pure black |
-| `inkMuted` | `#5c6b7a` | Secondary text |
+| `ink` | `#0f1419` | Primary text. Near-black, never pure black |
+| `inkMuted` | `#5b6570` | Secondary text |
 | `onAccent` | `#ffffff` | Text on a saturated fill |
 
 ### Semantic
@@ -33,10 +37,10 @@ that reads well as a large fill is too light to use as text.
 
 | Token | Hex | Role |
 |---|---|---|
-| `ember` / `emberText` | `#b83a24` | Burn semantics — "money leaving". Log button, rate line |
-| `emberPressed` | `#962e1c` | Pressed state for the ember CTA |
-| `sage` / `sageText` | `#26744a` | Recovered / positive deltas |
-| `gold` / `goldText` | `#8a6516` | Money and progress accents |
+| `ember` / `emberText` | `#dc2626` / `#c2261f` | Burn semantics — "money leaving". Log button, rate line |
+| `emberPressed` | `#b91c1c` | Pressed state for the ember CTA |
+| `sage` / `sageText` | `#15803d` | Recovered / positive deltas |
+| `gold` / `goldText` | `#a16207` | Money and progress accents |
 
 ### Pastel tints
 A tint is decoration-with-a-job: it separates adjacent metrics at a glance.
@@ -45,10 +49,10 @@ text legible.
 
 | Surface | Hex | Paired ink | Hex | Use |
 |---|---|---|---|---|
-| `tintPeach` | `#fbdfd6` | `tintPeachInk` | `#8f3823` | Burn / loss |
-| `tintMint` | `#d8ecdd` | `tintMintInk` | `#245c39` | Recovered / positive |
-| `tintSky` | `#d8e6f5` | `tintSkyInk` | `#22496f` | Neutral information |
-| `tintLilac` | `#e3e0f3` | `tintLilacInk` | `#443a72` | Plan / progress |
+| `tintPeach` | `#ffe8e3` | `tintPeachInk` | `#9f2d16` | Burn / loss |
+| `tintMint` | `#dcf5e4` | `tintMintInk` | `#166534` | Recovered / positive |
+| `tintSky` | `#e0edfd` | `tintSkyInk` | `#1d4ed8` | Neutral information |
+| `tintLilac` | `#eae7fb` | `tintLilacInk` | `#5b21b6` | Plan / progress |
 
 ### Contrast (verified)
 Every pairing below was measured and clears WCAG AA 4.5:1. Re-check with the
@@ -56,12 +60,17 @@ same method if any colour changes.
 
 | Pair | Ratio | Pair | Ratio |
 |---|---|---|---|
-| `ink` on `canvas` | 13.98:1 | `emberText` on `surface` | 5.72:1 |
-| `ink` on `surface` | 16.46:1 | `sageText` on `surface` | 5.71:1 |
-| `inkMuted` on `canvas` | 4.64:1 | `goldText` on `surface` | 5.31:1 |
-| `inkMuted` on `surface` | 5.47:1 | `onAccent` on `ember` | 5.72:1 |
-| `tintPeachInk` on `tintPeach` | 6.03:1 | `tintSkyInk` on `tintSky` | 7.36:1 |
-| `tintMintInk` on `tintMint` | 6.36:1 | `tintLilacInk` on `tintLilac` | 7.75:1 |
+| `ink` on `canvas` | 17.27:1 | `emberText` on `surface` | 5.85:1 |
+| `ink` on `surface` | 18.51:1 | `sageText` on `surface` | 5.02:1 |
+| `inkMuted` on `canvas` | 5.53:1 | `goldText` on `surface` | 4.92:1 |
+| `inkMuted` on `surface` | 5.93:1 | `onAccent` on `ember` | 4.83:1 |
+| `tintPeachInk` on `tintPeach` | 6.26:1 | `tintSkyInk` on `tintSky` | 5.65:1 |
+| `tintMintInk` on `tintMint` | 6.19:1 | `tintLilacInk` on `tintLilac` | 7.41:1 |
+
+**A fill is not text.** `ember` is measured against the white label sitting on
+it, not against the canvas behind it. Darkening a fill to clear 4.5:1 as *text*
+is the wrong constraint and drains the colour — that mistake is what made the
+first pass read as dull brick.
 
 ## Usage rules
 - **Ember = burn and loss**; it is the only red family in the app. Never use ember for errors or overages — overages are neutral `inkMuted`. Errors use ember only for destructive confirmation (delete all data).
@@ -90,17 +99,18 @@ them. Money values already spread the `font.tabularNums` token.
 ## Spacing and shape
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32 (token names s1–s7). No off-scale values.
 - **Radius is generous — the soft-UI look depends on it**: cards 26, chips 22, buttons and progress bars fully rounded (`999`).
-- **Borders: avoid.** Separation comes from the white-on-canvas contrast and the card shadow, not from outlines. Hairline `#dce3ea` only where nothing else works.
+- **Borders: avoid.** Separation comes from the white-on-canvas contrast and the card shadow, not from outlines. Hairline `#e4e6eb` only where nothing else works.
 
 ## Elevation
-Cards lift off the canvas with a **soft, wide, low-opacity shadow**. A hard or
-tight shadow reads as a drop-shadow effect rather than as depth. Android needs
-`elevation`; iOS uses the `shadow*` properties. Both are set in the token.
+Cards lift off the canvas with a **tight, low-opacity shadow near the edge**.
+The canvas now sits close to the card colour, so a large soft cloud would read
+as haze rather than depth. Android needs `elevation`; iOS uses the `shadow*`
+properties. Both are set in the token.
 
 | Token | Use | Shadow |
 |---|---|---|
-| `elevation.card` | Resting white card | y+8, radius 18, 8% `#1d2b3a`, elevation 3 |
-| `elevation.button` | Primary CTA, sits above the cards | y+8, radius 16, 30% `#a3301c`, elevation 6 |
+| `elevation.card` | Resting white card | y+3, radius 10, 6% `#0f1419`, elevation 2 |
+| `elevation.button` | Primary CTA, sits above the cards | y+6, radius 14, 28% `#dc2626`, elevation 5 |
 
 Tinted cards are **flat by default** — the white card carries the shadow.
 
