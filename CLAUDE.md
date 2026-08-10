@@ -113,7 +113,7 @@ Deliberate deviations that tooling will flag — do not "fix" any of these:
 - [ ] Touch targets ≥ 44px; primary action reachable in thumb zone
 - [ ] No emojis, no exclamation marks, sentence case
 - [ ] Empty state designed for any list/module that can be empty (no plan, no logs)
-- [ ] No `console.log` in committed code
+- [ ] No `console.log` in committed code — the sole exception is `src/lib/perf.ts`, whose writes are `__DEV__`-guarded and exist to report the device performance budgets. Instrument through `measure()` / `report()`; never add a bare `console.log`.
 - [ ] Feature's acceptance criteria in `docs/02-mvp-scope.md` verified and checked off
 
 ## Docs index

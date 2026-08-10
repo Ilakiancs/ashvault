@@ -13,6 +13,7 @@ import { ProfileSwitcher } from '@/components/ProfileSwitcher';
 import { CHIP_TINTS, StatChip } from '@/components/StatChip';
 import { copy } from '@/copy/en';
 import { formatLKR, formatNumber } from '@/lib/money';
+import { measure } from '@/lib/perf';
 import { selectTranslations } from '@/lib/translations';
 import { appendLog, undoLog } from '@/repo/logs';
 import { loadBurnView, type BurnView } from '@/repo/burnView';
@@ -62,7 +63,10 @@ export default function BurnScreen() {
   const dismissTooltips = useFirstRunStore((state) => state.dismissHomeTooltips);
 
   const refresh = useCallback(async (profileId?: string) => {
-    const next = await loadBurnView(profileId ?? undefined);
+    // F2 budget: burn screen data ready in < 500ms with 10k log rows.
+    const next = await measure('burn-view-load', () =>
+      loadBurnView(profileId ?? undefined),
+    );
     setView(next);
     if (next) {
       setActiveId(next.profile.id);
@@ -126,11 +130,14 @@ export default function BurnScreen() {
       // feedback that lags the tap reads as lag, not as confirmation.
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-      const written = await appendLog({
-        profileId: view.profile.id,
-        units,
-        unitPriceCents: view.profile.unitPriceCents,
-      });
+      // F3 budget: tap-to-DB-write < 100ms.
+      const written = await measure('log-write', () =>
+        appendLog({
+          profileId: view.profile.id,
+          units,
+          unitPriceCents: view.profile.unitPriceCents,
+        }),
+      );
 
       const total = formatLKR(units * view.profile.unitPriceCents);
       setPending({
