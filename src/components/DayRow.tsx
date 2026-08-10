@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { copy } from '@/copy/en';
@@ -13,32 +13,45 @@ type DayRowProps = {
 /**
  * One day in the history list.
  *
- * The allowance delta is a chip carrying its own words ("2 under" / "1 over"),
- * so the direction reads without relying on the tint — the same rule the
- * recovered row follows.
+ * Layout is a three-part row: date on the left, the day's money on the right,
+ * and the unit count plus allowance delta beneath. Money leads because that is
+ * what the app is about — the unit count is supporting detail.
+ *
+ * The allowance chip carries its own words ("2 under" / "1 over"), so direction
+ * reads without relying on the tint.
  */
 export function DayRow({ day }: DayRowProps) {
+  const date = parseISO(day.date);
   const delta = day.allowance === null ? null : day.allowance - day.units;
   const under = delta !== null && delta > 0;
   const over = delta !== null && delta < 0;
+  const isClear = day.units === 0;
+
+  const label = isToday(date)
+    ? copy.history.today
+    : isYesterday(date)
+      ? copy.history.yesterday
+      : format(date, 'EEE d MMM');
 
   return (
     <View style={styles.row}>
-      <Text style={styles.date}>{format(parseISO(day.date), 'EEE d MMM')}</Text>
-
-      <View style={styles.middle}>
-        <Text style={styles.units}>
-          {day.units === 0 ? copy.history.noneLogged : copy.history.dayUnits(day.units)}
+      <View style={styles.main}>
+        <Text style={styles.date}>{label}</Text>
+        <Text style={[styles.money, isClear && styles.moneyClear]}>
+          {formatLKR(day.burnCents)}
         </Text>
+      </View>
+
+      <View style={styles.meta}>
+        <Text style={styles.units}>
+          {isClear
+            ? copy.history.clearDay
+            : `${copy.history.units(day.units)} ${copy.history.unitsLabel}`}
+        </Text>
+
         {delta !== null ? (
-          <View style={[styles.chip, under && styles.chipUnder, over && styles.chipOver]}>
-            <Text
-              style={[
-                styles.chipText,
-                under && styles.chipTextUnder,
-                over && styles.chipTextOver,
-              ]}
-            >
+          <View style={[styles.chip, under && styles.chipUnder]}>
+            <Text style={[styles.chipText, under && styles.chipTextUnder]}>
               {under
                 ? copy.history.underAllowance(delta)
                 : over
@@ -48,35 +61,45 @@ export function DayRow({ day }: DayRowProps) {
           </View>
         ) : null}
       </View>
-
-      <Text style={styles.money}>{formatLKR(day.burnCents)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s3,
     paddingVertical: space.s3,
     paddingHorizontal: space.s5,
+    gap: space.s1,
+  },
+  main: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space.s3,
   },
   date: {
-    ...type.bodySmall,
-    color: color.inkMuted,
-    width: 92,
+    ...type.heading,
+    color: color.ink,
   },
-  middle: {
-    flex: 1,
+  money: {
+    ...type.money,
+    ...font.tabularNums,
+    color: color.ink,
+  },
+  /** A day with nothing logged has no money to emphasise. */
+  moneyClear: {
+    color: color.inkMuted,
+  },
+  meta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s2,
   },
   units: {
-    ...type.body,
+    ...type.bodySmall,
     ...font.tabularNums,
-    color: color.ink,
+    color: color.inkMuted,
+    flex: 1,
   },
   chip: {
     paddingHorizontal: space.s2,
@@ -87,9 +110,6 @@ const styles = StyleSheet.create({
   chipUnder: {
     backgroundColor: color.tintMint,
   },
-  chipOver: {
-    backgroundColor: color.surfaceSunken,
-  },
   chipText: {
     ...type.caption,
     ...font.tabularNums,
@@ -97,13 +117,5 @@ const styles = StyleSheet.create({
   },
   chipTextUnder: {
     color: color.tintMintInk,
-  },
-  chipTextOver: {
-    color: color.inkMuted,
-  },
-  money: {
-    ...type.body,
-    ...font.tabularNums,
-    color: color.ink,
   },
 });

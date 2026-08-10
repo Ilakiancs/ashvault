@@ -98,17 +98,25 @@ export async function loadHistory(
   return result;
 }
 
+export type HistoryMonth = {
+  month: string;
+  days: HistoryDay[];
+  /** Total burned that month, so the header carries information not just a label. */
+  totalCents: number;
+};
+
 /** Groups history days under a month heading for sticky section headers. */
-export function groupByMonth(days: HistoryDay[]): { month: string; days: HistoryDay[] }[] {
-  const groups: { month: string; days: HistoryDay[] }[] = [];
+export function groupByMonth(days: HistoryDay[]): HistoryMonth[] {
+  const groups: HistoryMonth[] = [];
 
   for (const day of days) {
     const month = format(parseISO(day.date), 'MMMM yyyy');
     const last = groups[groups.length - 1];
     if (last && last.month === month) {
       last.days.push(day);
+      last.totalCents += day.burnCents;
     } else {
-      groups.push({ month, days: [day] });
+      groups.push({ month, days: [day], totalCents: day.burnCents });
     }
   }
 

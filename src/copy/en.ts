@@ -98,6 +98,16 @@ export const copy = {
     /** A day within a plan where the user logged nothing at all. */
     noneLogged: 'None',
     onAllowance: 'On target',
+    /** Month header summary: total burned that month. */
+    monthTotal: (amount: string) => `${amount} burned`,
+    /** Today's row is labelled rather than dated. */
+    today: 'Today',
+    yesterday: 'Yesterday',
+    /** Units column, kept short since the row is dense. */
+    units: (n: number) => `${n}`,
+    unitsLabel: 'logged',
+    /** A clear day, when a plan is active — worth naming as an achievement. */
+    clearDay: 'Nothing logged',
   },
 
   settings: {

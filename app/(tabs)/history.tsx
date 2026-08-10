@@ -1,25 +1,32 @@
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect } from 'expo-router';
+import { CalendarDays } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayRow } from '@/components/DayRow';
 import { copy } from '@/copy/en';
+import { formatLKR } from '@/lib/money';
 import { groupByMonth, loadHistory, type HistoryDay } from '@/repo/historyView';
 import { listProfiles } from '@/repo/profiles';
-import { color, space, type } from '@/theme/tokens';
+import { color, font, radius, space, type } from '@/theme/tokens';
 
-/** A flattened list entry: either a month heading or one day. */
+/**
+ * A flattened list entry. Days carry their position within the month so the
+ * card grouping can round only the first and last row of each run.
+ */
 type Row =
-  | { kind: 'month'; month: string }
-  | { kind: 'day'; day: HistoryDay };
+  | { kind: 'month'; month: string; totalCents: number }
+  | { kind: 'day'; day: HistoryDay; first: boolean; last: boolean };
 
 /**
  * History (F7) — the daily log, newest first.
  *
- * Virtualized with FlashList so a year of data stays smooth. Month headings are
- * flattened into the same list rather than nested, which keeps recycling simple.
+ * Days are grouped into a card per month rather than floating on the canvas,
+ * which gives the list an edge to read against and makes each month a distinct
+ * block. Month headers carry that month's total, so scrolling answers "how much
+ * did August cost me" without arithmetic.
  */
 export default function HistoryScreen() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -38,8 +45,15 @@ export default function HistoryScreen() {
         const days = await loadHistory(profile.id);
         const flat: Row[] = [];
         for (const group of groupByMonth(days)) {
-          flat.push({ kind: 'month', month: group.month });
-          for (const day of group.days) flat.push({ kind: 'day', day });
+          flat.push({ kind: 'month', month: group.month, totalCents: group.totalCents });
+          group.days.forEach((day, index) => {
+            flat.push({
+              kind: 'day',
+              day,
+              first: index === 0,
+              last: index === group.days.length - 1,
+            });
+          });
         }
         if (active) setRows(flat);
       })();
@@ -50,12 +64,15 @@ export default function HistoryScreen() {
     }, []),
   );
 
+  const isEmpty = rows !== null && rows.length === 0;
+
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <Text style={styles.title}>{copy.history.title}</Text>
 
-      {rows !== null && rows.length === 0 ? (
+      {isEmpty ? (
         <View style={styles.empty}>
+          <CalendarDays size={28} color={color.inkMuted} />
           <Text style={styles.emptyText}>{copy.history.empty}</Text>
         </View>
       ) : (
@@ -65,16 +82,26 @@ export default function HistoryScreen() {
             row.kind === 'month' ? `m:${row.month}` : `d:${row.day.date}`
           }
           getItemType={(row) => row.kind}
-          stickyHeaderIndices={
-            (rows ?? [])
-              .map((row, index) => (row.kind === 'month' ? index : -1))
-              .filter((index) => index >= 0)
-          }
           renderItem={({ item }) =>
             item.kind === 'month' ? (
-              <Text style={styles.month}>{item.month}</Text>
+              <View style={styles.monthHeader}>
+                <Text style={styles.monthName}>{item.month}</Text>
+                <Text style={styles.monthTotal}>
+                  {copy.history.monthTotal(formatLKR(item.totalCents))}
+                </Text>
+              </View>
             ) : (
-              <DayRow day={item.day} />
+              <View
+                style={[
+                  styles.dayCard,
+                  item.first && styles.dayCardFirst,
+                  item.last && styles.dayCardLast,
+                ]}
+              >
+                <DayRow day={item.day} />
+                {/* Hairline between rows, but never under the last one. */}
+                {!item.last ? <View style={styles.separator} /> : null}
+              </View>
             )
           }
           contentContainerStyle={styles.list}
@@ -97,21 +124,49 @@ const styles = StyleSheet.create({
     paddingBottom: space.s3,
   },
   list: {
+    paddingHorizontal: space.s5,
     paddingBottom: space.s6,
   },
-  month: {
+  monthHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space.s3,
+    paddingTop: space.s5,
+    paddingBottom: space.s3,
+  },
+  monthName: {
     ...type.label,
     color: color.inkMuted,
-    backgroundColor: color.canvas,
-    paddingHorizontal: space.s5,
-    paddingTop: space.s4,
-    paddingBottom: space.s2,
+  },
+  monthTotal: {
+    ...type.label,
+    ...font.tabularNums,
+    color: color.inkMuted,
+  },
+  /** Days sit in one continuous card per month. */
+  dayCard: {
+    backgroundColor: color.surface,
+  },
+  dayCardFirst: {
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+  dayCardLast: {
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+  },
+  separator: {
+    height: 1,
+    marginLeft: space.s5,
+    backgroundColor: color.hairline,
   },
   empty: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.s5,
+    gap: space.s3,
+    paddingHorizontal: space.s7,
   },
   emptyText: {
     ...type.body,

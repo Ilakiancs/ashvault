@@ -1,7 +1,11 @@
 import { Tabs } from 'expo-router';
+import { CalendarDays, Flame, Settings } from 'lucide-react-native';
 
 import { copy } from '@/copy/en';
 import { color, type } from '@/theme/tokens';
+
+/** Icons are lucide outline, 20–24px, single colour (docs/04-ui-ux.md §2). */
+const ICON_SIZE = 22;
 
 export default function TabsLayout() {
   return (
@@ -27,9 +31,27 @@ export default function TabsLayout() {
         animation: 'fade',
       }}
     >
-      <Tabs.Screen name="index" options={{ title: copy.tabs.home }} />
-      <Tabs.Screen name="history" options={{ title: copy.tabs.history }} />
-      <Tabs.Screen name="settings" options={{ title: copy.tabs.settings }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: copy.tabs.home,
+          tabBarIcon: ({ color: tint }) => <Flame size={ICON_SIZE} color={tint} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: copy.tabs.history,
+          tabBarIcon: ({ color: tint }) => <CalendarDays size={ICON_SIZE} color={tint} />,
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: copy.tabs.settings,
+          tabBarIcon: ({ color: tint }) => <Settings size={ICON_SIZE} color={tint} />,
+        }}
+      />
     </Tabs>
   );
 }

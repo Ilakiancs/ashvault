@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   Pressable,
   Share,
   StyleSheet,
@@ -50,12 +49,20 @@ export default function ShareScreen() {
     };
   }, [profileId]);
 
-  // Fit the card to the available width, leaving room for the chrome.
-  const screenWidth = Dimensions.get('window').width;
-  const maxWidth = screenWidth - space.s5 * 2;
-  const maxHeight = Dimensions.get('window').height * 0.52;
+  /**
+   * Fit the card to the space the preview area actually has.
+   *
+   * Measured with onLayout rather than from `Dimensions`, so the card respects
+   * safe-area insets and the real chrome height instead of a guessed fraction
+   * of the screen — a fixed 52% left a tall story card cramped on small phones
+   * and a square card swimming in dead space on large ones.
+   */
+  const [previewBox, setPreviewBox] = useState({ width: 0, height: 0 });
   const size = SHARE_FORMATS[format];
-  const scale = Math.min(maxWidth / size.width, maxHeight / size.height);
+  const scale =
+    previewBox.width > 0 && previewBox.height > 0
+      ? Math.min(previewBox.width / size.width, previewBox.height / size.height)
+      : 0;
 
   const onShare = useCallback(async () => {
     if (!cardRef.current || busy) return;
@@ -96,8 +103,14 @@ export default function ShareScreen() {
       <View style={styles.body}>
         <Text style={styles.title}>{copy.share.title}</Text>
 
-        <View style={styles.preview}>
-          {view ? (
+        <View
+          style={styles.preview}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            setPreviewBox({ width, height });
+          }}
+        >
+          {view && scale > 0 ? (
             <View ref={cardRef} collapsable={false} style={styles.cardFrame}>
               <ShareCard
                 format={format}
