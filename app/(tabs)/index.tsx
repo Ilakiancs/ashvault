@@ -10,7 +10,6 @@ import { HeroNumber } from '@/components/HeroNumber';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ProfileSwitcher } from '@/components/ProfileSwitcher';
 import { CHIP_TINTS, StatChip } from '@/components/StatChip';
-import { LOSS_TRANSLATIONS } from '@/config/translations';
 import { copy } from '@/copy/en';
 import { formatLKR, formatNumber } from '@/lib/money';
 import { selectTranslations } from '@/lib/translations';
@@ -160,7 +159,8 @@ export default function BurnScreen() {
     );
   }
 
-  const translations = selectTranslations(view.lifetimeCents, LOSS_TRANSLATIONS);
+  // Uses the catalog with the user's edits applied, not the shipped defaults.
+  const translations = selectTranslations(view.lifetimeCents, view.translationCatalog);
   const priceLabel = formatLKR(view.profile.unitPriceCents);
   const isCigarette = view.profile.substance === 'cigarette';
 

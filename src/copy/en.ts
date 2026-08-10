@@ -134,6 +134,10 @@ export const copy = {
     noPlan: 'No taper plan yet',
     endPlanConfirm: 'End this plan? Your logs and history stay.',
     endPlanAction: 'End plan',
+    /** Translation value editing. */
+    translationValuesDetail: 'What these cost where you live. Change any that look wrong.',
+    resetValue: 'Reset',
+    editedBadge: 'Edited',
   },
 
   onboarding: {

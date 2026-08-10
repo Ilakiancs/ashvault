@@ -52,6 +52,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="translations" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );

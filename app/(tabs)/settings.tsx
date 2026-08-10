@@ -128,6 +128,22 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionLabel}>{copy.settings.translationValues}</Text>
+          <Pressable
+            onPress={() => router.push('/translations')}
+            accessibilityRole="button"
+            accessibilityLabel={copy.settings.translationValues}
+            style={({ pressed }) => [styles.rowCard, pressed && styles.rowPressed]}
+          >
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{copy.settings.translationValues}</Text>
+              <Text style={styles.rowDetail}>{copy.settings.translationValuesDetail}</Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionLabel}>{copy.settings.data}</Text>
           <Card>
             <Text style={styles.rowTitle}>{copy.settings.exportData}</Text>

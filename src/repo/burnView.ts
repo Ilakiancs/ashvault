@@ -1,7 +1,9 @@
 import { subDays } from 'date-fns';
 
+import type { LossTranslation } from '@/config/translations';
 import type { Profile } from '@/db/schema';
 import { burnLifetimeCents, burnRatePerDayCents } from '@/lib/burn';
+import { loadTranslationCatalog } from './translations';
 import { listProfiles } from './profiles';
 import { firstLogTs, sumBurnCents, sumBurnCentsBetween, sumUnitsBetween } from './logs';
 
@@ -28,6 +30,8 @@ export type ProfileBurn = {
 export type BurnView = ProfileBurn & {
   /** Every profile, for the switcher. Ordered by creation (ULID order). */
   profiles: Profile[];
+  /** The loss-translation catalog with the user's edits applied. */
+  translationCatalog: LossTranslation[];
   /**
    * Lifetime burn across all profiles. Only meaningful — and only shown —
    * when more than one profile exists (docs/03-architecture.md §Multi-profile).
@@ -115,5 +119,10 @@ export async function loadBurnView(profileId?: string): Promise<BurnView | null>
     );
   }
 
-  return { ...activeBurn, profiles, combinedLifetimeCents };
+  return {
+    ...activeBurn,
+    profiles,
+    combinedLifetimeCents,
+    translationCatalog: await loadTranslationCatalog(),
+  };
 }

@@ -1,5 +1,5 @@
 import { db } from '@/db/client';
-import { logEvents, profiles, taperPlans } from '@/db/schema';
+import { logEvents, profiles, taperPlans, translationOverrides } from '@/db/schema';
 
 /**
  * Data export and erasure (9.3, 9.4).
@@ -15,14 +15,16 @@ export type ExportBundle = {
   profiles: unknown[];
   logEvents: unknown[];
   taperPlans: unknown[];
+  translationOverrides: unknown[];
 };
 
 /** Everything on the device, as a plain object. */
 export async function buildExport(): Promise<ExportBundle> {
-  const [profileRows, logRows, planRows] = await Promise.all([
+  const [profileRows, logRows, planRows, overrideRows] = await Promise.all([
     db.select().from(profiles),
     db.select().from(logEvents),
     db.select().from(taperPlans),
+    db.select().from(translationOverrides),
   ]);
 
   return {
@@ -31,6 +33,7 @@ export async function buildExport(): Promise<ExportBundle> {
     profiles: profileRows,
     logEvents: logRows,
     taperPlans: planRows,
+    translationOverrides: overrideRows,
   };
 }
 
@@ -51,5 +54,7 @@ export async function deleteAllData(): Promise<void> {
     await tx.delete(logEvents);
     await tx.delete(taperPlans);
     await tx.delete(profiles);
+    // Overrides reference nothing, but "delete all" must mean all.
+    await tx.delete(translationOverrides);
   });
 }

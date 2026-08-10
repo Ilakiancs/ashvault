@@ -82,7 +82,7 @@ User story: as a user, I see my burn as real things I could have owned.
 - Config-driven list in `src/config/translations.ts`: label, unit cost (cents), icon name, category.
   - Seed: iPhone 15 — Rs 295,000; month of Colombo rent — Rs 90,000; Bali trip — Rs 240,000; Yamaha FZ bike — Rs 1,150,000; year of university — Rs 400,000.
 - Show top 3 where quantity ≥ 0.5, prefer larger anchors as burn grows.
-- Values are user-editable in settings (post-MVP: remote config).
+- Values are user-editable in settings (post-MVP: remote config). **Done** — only edited anchors are stored in `translation_overrides`; untouched ones keep the shipped default, so a corrected price in a later release still reaches users who never edited it.
 
 Acceptance:
 - [x] Quantities round to 1 decimal.

@@ -79,9 +79,27 @@ export const taperPlans = sqliteTable(
   (table) => [index('taper_plans_profile_status_idx').on(table.profileId, table.status)],
 );
 
+/**
+ * User overrides for the loss-translation catalog (F6.3).
+ *
+ * Only edited values are stored — anything absent falls back to the shipped
+ * catalog in src/config/translations.ts, so updating a default price in a later
+ * release still reaches users who never touched that anchor.
+ */
+export const translationOverrides = sqliteTable('translation_overrides', {
+  /** Matches LossTranslation.id in the config catalog. */
+  id: text('id').primaryKey(),
+  unitCostCents: integer('unit_cost_cents').notNull(),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`(current_timestamp)`),
+});
+
 export type Profile = typeof profiles.$inferSelect;
 export type NewProfile = typeof profiles.$inferInsert;
 export type LogEvent = typeof logEvents.$inferSelect;
 export type NewLogEvent = typeof logEvents.$inferInsert;
 export type TaperPlan = typeof taperPlans.$inferSelect;
 export type NewTaperPlan = typeof taperPlans.$inferInsert;
+export type TranslationOverride = typeof translationOverrides.$inferSelect;
+export type NewTranslationOverride = typeof translationOverrides.$inferInsert;
