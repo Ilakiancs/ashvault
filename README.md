@@ -56,6 +56,7 @@ motion spec from `docs/04-ui-ux.md`.
 4. `docs/03-architecture.md` — stack, folder layout, data model, core algorithms
 5. `docs/04-ui-ux.md` — screens, flows, components
 6. `docs/05-theme.md` — colors, type, spacing, motion
+7. `docs/SNAPSHOT-2026-08-11.md` — what was built, what is verified, what is not, and why each deviation exists
 
 ## Core rules (summary)
 - Local-first: SQLite only, no backend, no accounts, **no network calls**.
