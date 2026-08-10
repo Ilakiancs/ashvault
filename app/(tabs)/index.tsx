@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +17,8 @@ import { selectTranslations } from '@/lib/translations';
 import { appendLog, undoLog } from '@/repo/logs';
 import { loadBurnView, type BurnView } from '@/repo/burnView';
 import { loadPlanView, type PlanView } from '@/repo/planView';
+import { useReducedMotion } from '@/components/useReducedMotion';
+import { useTicker } from '@/components/useTicker';
 import { createPlan } from '@/repo/plans';
 import { refitPlan } from '@/lib/taper';
 import { TaperCard } from '@/components/TaperCard';
@@ -49,6 +52,7 @@ export default function BurnScreen() {
   const [multiOpen, setMultiOpen] = useState(false);
   // The active taper plan for this habit, or null when none exists.
   const [planView, setPlanView] = useState<PlanView | null>(null);
+  const reduced = useReducedMotion();
 
   const refresh = useCallback(async (profileId?: string) => {
     const next = await loadBurnView(profileId ?? undefined);
@@ -111,6 +115,10 @@ export default function BurnScreen() {
   const logUnits = useCallback(
     async (units: number) => {
       if (!view) return;
+      // Fire the haptic on the causal event itself, not after the write —
+      // feedback that lags the tap reads as lag, not as confirmation.
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
       const written = await appendLog({
         profileId: view.profile.id,
         units,
@@ -128,6 +136,16 @@ export default function BurnScreen() {
     },
     [view, refresh],
   );
+
+  /**
+   * The live figure. Declared before any early return so the hook order is
+   * stable across the loading, empty and loaded states.
+   */
+  const tickedCents = useTicker({
+    baseCents: view?.lifetimeCents ?? 0,
+    ratePerDayCents: view?.ratePerDayCents ?? 0,
+    enabled: !reduced && !!view,
+  });
 
   /** Undo never deletes: it appends the compensating negative row. */
   const onUndo = useCallback(async () => {
@@ -181,11 +199,12 @@ export default function BurnScreen() {
         <View style={styles.heroBlock}>
           <HeroNumber
             label={copy.burn.sinceLabel(view.startYear)}
-            value={formatLKR(view.lifetimeCents)}
+            value={formatLKR(tickedCents)}
             accessibilityLabel={copy.burn.heroAccessibility(
-              formatLKR(view.lifetimeCents),
+              formatLKR(tickedCents),
               view.startYear,
             )}
+            live={!reduced}
           />
           <Text style={styles.rate}>
             {copy.burn.ratePerDay(formatLKR(view.ratePerDayCents))}

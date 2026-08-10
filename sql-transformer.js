@@ -14,20 +14,38 @@
  * So we hand Metro a real module that default-exports the file contents, and
  * delegate every other file type to Expo's default transformer.
  */
-// Resolve Expo's own transformer rather than hardcoding a path — it lives under
-// a nested node_modules, so a bare require() can resolve to the wrong copy.
-const { getDefaultConfig } = require('expo/metro-config');
 
-const upstreamTransformer = require(getDefaultConfig(__dirname).transformer.babelTransformerPath);
+/**
+ * Expo's transformer is resolved lazily, on the first transform call.
+ *
+ * Resolving it at module scope would mean calling `getDefaultConfig()` while
+ * Metro is still loading its own config, which leaves the upstream transformer
+ * half-initialised and fails with
+ * "Cannot read properties of undefined (reading 'transformFile')".
+ */
+let upstream;
+
+function getUpstream() {
+  if (!upstream) {
+    // @expo/metro-config lives under expo's own node_modules, so it is resolved
+    // relative to the `expo` package rather than from this file.
+    upstream = require(
+      require.resolve('@expo/metro-config/build/babel-transformer', {
+        paths: [require.resolve('expo/package.json')],
+      }),
+    );
+  }
+  return upstream;
+}
 
 module.exports.transform = function transform({ src, filename, options }) {
   if (filename.endsWith('.sql')) {
-    return upstreamTransformer.transform({
+    return getUpstream().transform({
       src: `module.exports = ${JSON.stringify(src)};`,
       filename,
       options,
     });
   }
 
-  return upstreamTransformer.transform({ src, filename, options });
+  return getUpstream().transform({ src, filename, options });
 };

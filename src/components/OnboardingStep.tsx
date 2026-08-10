@@ -1,8 +1,15 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { useReducedMotion } from '@/components/useReducedMotion';
 import { copy } from '@/copy/en';
 import { color, radius, space, touch, type } from '@/theme/tokens';
 
@@ -43,7 +50,7 @@ export function OnboardingStep({
       <View style={styles.header}>
         <View style={styles.dots} accessibilityLabel={`Step ${step} of ${ONBOARDING_STEPS}`}>
           {Array.from({ length: ONBOARDING_STEPS }, (_, index) => (
-            <View key={index} style={[styles.dot, index < step && styles.dotFilled]} />
+            <ProgressDot key={index} filled={index < step} active={index === step - 1} />
           ))}
         </View>
 
@@ -81,6 +88,31 @@ export function OnboardingStep({
   );
 }
 
+/** Collapsed and expanded dot widths (docs/04-ui-ux.md §Motion). */
+const DOT_WIDTH = 8;
+const DOT_ACTIVE_WIDTH = 20;
+
+/** A single progress dot. The current step widens into a pill. */
+function ProgressDot({ filled, active }: { filled: boolean; active: boolean }) {
+  const reduced = useReducedMotion();
+  const width = useSharedValue(active ? DOT_ACTIVE_WIDTH : DOT_WIDTH);
+
+  useEffect(() => {
+    const target = active ? DOT_ACTIVE_WIDTH : DOT_WIDTH;
+    width.value = reduced
+      ? target
+      : withTiming(target, { duration: 200, easing: Easing.out(Easing.cubic) });
+  }, [active, reduced, width]);
+
+  const animatedStyle = useAnimatedStyle(() => ({ width: width.value }));
+
+  return (
+    <Animated.View
+      style={[styles.dot, filled && styles.dotFilled, animatedStyle]}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -98,7 +130,6 @@ const styles = StyleSheet.create({
     gap: space.s2,
   },
   dot: {
-    width: 24,
     height: 4,
     borderRadius: radius.bar,
     backgroundColor: color.track,

@@ -26,6 +26,7 @@ export function OptionRow({ label, detail, selected, onPress }: OptionRowProps) 
         elevation.card,
         selected && styles.rowSelected,
         pressed && styles.rowPressed,
+        pressed && styles.rowPressedScale,
       ]}
     >
       <View style={[styles.mark, selected && styles.markSelected]}>
@@ -59,6 +60,10 @@ const styles = StyleSheet.create({
   },
   rowPressed: {
     backgroundColor: color.surfacePressed,
+  },
+  /** Preset card tap: scale 0.97 (docs/04-ui-ux.md §Motion). */
+  rowPressedScale: {
+    transform: [{ scale: 0.97 }],
   },
   mark: {
     width: 22,

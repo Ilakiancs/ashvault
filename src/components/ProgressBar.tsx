@@ -1,5 +1,14 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { useReducedMotion } from '@/components/useReducedMotion';
+import { duration } from '@/lib/motion';
 import { color, radius } from '@/theme/tokens';
 
 type ProgressBarProps = {
@@ -11,6 +20,20 @@ type ProgressBarProps = {
 
 export function ProgressBar({ progress, fill = color.sage }: ProgressBarProps) {
   const clamped = Math.min(1, Math.max(0, progress));
+  const reduced = useReducedMotion();
+  const width = useSharedValue(reduced ? clamped : 0);
+
+  // Fills on mount — the taper bar animates when the screen comes into focus,
+  // never continuously.
+  useEffect(() => {
+    width.value = reduced
+      ? clamped
+      : withTiming(clamped, { duration: duration.large, easing: Easing.out(Easing.cubic) });
+  }, [clamped, reduced, width]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    width: `${width.value * 100}%`,
+  }));
 
   return (
     <View
@@ -18,7 +41,7 @@ export function ProgressBar({ progress, fill = color.sage }: ProgressBarProps) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
     >
-      <View style={[styles.fill, { width: `${clamped * 100}%`, backgroundColor: fill }]} />
+      <Animated.View style={[styles.fill, { backgroundColor: fill }, animatedStyle]} />
     </View>
   );
 }

@@ -39,7 +39,10 @@ export function PrimaryButton({
         style={({ pressed }) => [
           styles.button,
           !disabled && elevation.button,
+          // Scale on press-in, not on release: the button must acknowledge the
+          // touch the instant it happens.
           pressed && styles.pressed,
+          pressed && !disabled && styles.pressedScale,
           disabled && styles.disabled,
         ]}
       >
@@ -67,6 +70,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     backgroundColor: color.emberPressed,
+  },
+  pressedScale: {
+    transform: [{ scale: 0.97 }],
   },
   disabled: {
     backgroundColor: color.disabled,
