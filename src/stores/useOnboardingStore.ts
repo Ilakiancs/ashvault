@@ -1,19 +1,26 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_BASELINE_PER_DAY } from '@/config/presets';
 import type { Substance } from '@/lib/schemas';
 
 /**
- * Draft state for the onboarding flow.
+ * Draft state for the onboarding flow (S0).
  *
- * Held in Zustand rather than route params so that going back and forward
- * preserves every earlier answer — the acceptance criterion in
- * docs/02-mvp-scope.md F1 is that back navigation never corrupts state.
+ * Persisted, so killing the app mid-onboarding resumes at the last answered
+ * step rather than starting over — losing four answers to a phone call is the
+ * kind of thing that ends a first session permanently.
  *
- * Nothing here is persisted. The profile row is written once, on the final step.
+ * Nothing here is a profile yet. Rows are written once, at the end of the flow.
  */
-export type OnboardingDraft = {
-  substance: Substance | null;
+
+/** What the user chose at Q1. 'both' runs the question set twice. */
+export type TrackChoice = Substance | 'both';
+
+/** The answers for a single habit. */
+export type HabitDraft = {
+  substance: Substance;
   productLabel: string | null;
   unitPriceCents: number | null;
   baselinePerDay: number;
@@ -23,54 +30,124 @@ export type OnboardingDraft = {
   startMonth: number | null;
 };
 
+export type OnboardingDraft = {
+  choice: TrackChoice | null;
+  /**
+   * One entry per habit being set up. With 'both' this holds two, and the
+   * questions run through them in order.
+   */
+  habits: HabitDraft[];
+  /** Which habit the questions are currently collecting. */
+  activeIndex: number;
+  /** Ids of the profiles created at the end, for the reveal. */
+  createdProfileIds: string[];
+};
+
 type OnboardingStore = OnboardingDraft & {
-  setSubstance: (substance: Substance) => void;
+  setChoice: (choice: TrackChoice) => void;
   setProduct: (label: string, unitPriceCents: number) => void;
   setBaseline: (perDay: number) => void;
   setStart: (year: number, month: number | null) => void;
+  /** Advance to the next habit; returns false when the last one is done. */
+  nextHabit: () => boolean;
+  setCreatedProfileIds: (ids: string[]) => void;
   reset: () => void;
 };
 
+function blankHabit(substance: Substance): HabitDraft {
+  return {
+    substance,
+    productLabel: null,
+    unitPriceCents: null,
+    baselinePerDay: DEFAULT_BASELINE_PER_DAY[substance],
+    startYear: null,
+    startMonth: null,
+  };
+}
+
 const initial: OnboardingDraft = {
-  substance: null,
-  productLabel: null,
-  unitPriceCents: null,
-  baselinePerDay: DEFAULT_BASELINE_PER_DAY.cigarette,
-  startYear: null,
-  startMonth: null,
+  choice: null,
+  habits: [],
+  activeIndex: 0,
+  createdProfileIds: [],
 };
 
-export const useOnboardingStore = create<OnboardingStore>((set) => ({
-  ...initial,
+/** Applies a patch to whichever habit the questions are currently on. */
+function patchActive(state: OnboardingDraft, patch: Partial<HabitDraft>): HabitDraft[] {
+  return state.habits.map((habit, index) =>
+    index === state.activeIndex ? { ...habit, ...patch } : habit,
+  );
+}
 
-  setSubstance: (substance) =>
-    set((state) => ({
-      substance,
-      // Changing substance invalidates a product picked for the other one.
-      productLabel: state.substance === substance ? state.productLabel : null,
-      unitPriceCents: state.substance === substance ? state.unitPriceCents : null,
-      baselinePerDay:
-        state.substance === substance
-          ? state.baselinePerDay
-          : DEFAULT_BASELINE_PER_DAY[substance],
-    })),
+export const useOnboardingStore = create<OnboardingStore>()(
+  persist(
+    (set, get) => ({
+      ...initial,
 
-  setProduct: (productLabel, unitPriceCents) => set({ productLabel, unitPriceCents }),
+      setChoice: (choice) =>
+        set((state) => {
+          // Re-picking the same choice must not wipe answers already given.
+          if (state.choice === choice) return state;
+          const substances: Substance[] =
+            choice === 'both' ? ['cigarette', 'alcohol'] : [choice];
+          return {
+            choice,
+            habits: substances.map(blankHabit),
+            activeIndex: 0,
+          };
+        }),
 
-  setBaseline: (baselinePerDay) => set({ baselinePerDay }),
+      setProduct: (productLabel, unitPriceCents) =>
+        set((state) => ({ habits: patchActive(state, { productLabel, unitPriceCents }) })),
 
-  setStart: (startYear, startMonth) => set({ startYear, startMonth }),
+      setBaseline: (baselinePerDay) =>
+        set((state) => ({ habits: patchActive(state, { baselinePerDay }) })),
 
-  reset: () => set({ ...initial }),
-}));
+      setStart: (startYear, startMonth) =>
+        set((state) => ({ habits: patchActive(state, { startYear, startMonth }) })),
+
+      nextHabit: () => {
+        const { activeIndex, habits } = get();
+        if (activeIndex + 1 >= habits.length) return false;
+        set({ activeIndex: activeIndex + 1 });
+        return true;
+      },
+
+      setCreatedProfileIds: (createdProfileIds) => set({ createdProfileIds }),
+
+      reset: () => set({ ...initial }),
+    }),
+    {
+      name: 'burn-onboarding-draft',
+      storage: createJSONStorage(() => AsyncStorage),
+      // Only the answers are persisted; the actions are rebuilt on load.
+      partialize: (state) => ({
+        choice: state.choice,
+        habits: state.habits,
+        activeIndex: state.activeIndex,
+        createdProfileIds: state.createdProfileIds,
+      }),
+    },
+  ),
+);
+
+/** The habit the questions are currently collecting, if any. */
+export function activeHabit(state: OnboardingDraft): HabitDraft | undefined {
+  return state.habits[state.activeIndex];
+}
+
+/** Hook form of `activeHabit`, so screens do not reassemble store state. */
+export function useActiveHabit(): HabitDraft | undefined {
+  return useOnboardingStore((state) => state.habits[state.activeIndex]);
+}
 
 /**
- * The draft's start date as an ISO date string.
+ * A habit's start date as an ISO date string.
  * When the month is unknown we anchor to January, which is the most
  * conservative choice — it never *understates* how long the habit has run.
  */
-export function draftStartDate(draft: OnboardingDraft): string | null {
-  if (draft.startYear === null) return null;
-  const month = String(draft.startMonth ?? 1).padStart(2, '0');
-  return `${draft.startYear}-${month}-01`;
+export function habitStartDate(habit: HabitDraft | undefined): string | null {
+  if (!habit || habit.startYear === null) return null;
+  const month = String(habit.startMonth ?? 1).padStart(2, '0');
+  return `${habit.startYear}-${month}-01`;
 }

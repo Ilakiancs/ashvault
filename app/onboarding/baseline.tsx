@@ -4,16 +4,18 @@ import { StyleSheet, Text } from 'react-native';
 import { OnboardingStep } from '@/components/OnboardingStep';
 import { Stepper } from '@/components/Stepper';
 import { copy } from '@/copy/en';
-import { useOnboardingStore } from '@/stores/useOnboardingStore';
+import { useActiveHabit, useOnboardingStore } from '@/stores/useOnboardingStore';
 import { color, type } from '@/theme/tokens';
 
 /** Onboarding step 3 — how much the user gets through on a normal day. */
 export default function BaselineStep() {
-  const substance = useOnboardingStore((state) => state.substance);
-  const baselinePerDay = useOnboardingStore((state) => state.baselinePerDay);
+  const habits = useOnboardingStore((state) => state.habits);
+  const activeIndex = useOnboardingStore((state) => state.activeIndex);
   const setBaseline = useOnboardingStore((state) => state.setBaseline);
+  const habit = useActiveHabit();
 
-  const isCigarette = substance === 'cigarette';
+  const isCigarette = habit?.substance === 'cigarette';
+  const baselinePerDay = habit?.baselinePerDay ?? 1;
 
   return (
     <OnboardingStep
@@ -22,6 +24,11 @@ export default function BaselineStep() {
         isCigarette
           ? copy.onboarding.baselineTitleCigarette
           : copy.onboarding.baselineTitleAlcohol
+      }
+      subtitle={
+        habits.length > 1
+          ? copy.onboarding.substanceStepOf(activeIndex + 1, habits.length)
+          : undefined
       }
       onNext={() => router.push('/onboarding/start-date')}
       onBack={() => router.back()}

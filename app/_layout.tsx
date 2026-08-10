@@ -77,7 +77,7 @@ function OnboardingGate() {
     let active = true;
     countProfiles()
       .then((count) => {
-        if (active && count === 0) router.replace('/onboarding/substance');
+        if (active && count === 0) router.replace('/onboarding/intro');
       })
       .catch(() => {
         // A read failure here should not trap the user on a blank screen; the

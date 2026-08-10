@@ -1,5 +1,12 @@
 # 04 — UI/UX
 
+> **Theme note.** This document was written against the original dark-navy
+> direction. The app's identity is now **light + pastel** (see `docs/05-theme.md`).
+> Where this file says "navy bg, gold wordmark" (S0 splash) or "always dark navy"
+> (S5 share card), read those as **superseded** — the splash uses the light canvas
+> with an ink wordmark, and the share card renders on white. Everything else here
+> stands.
+
 ## Design principles
 1. **One number rules.** The burn screen has exactly one hero element: the lifetime burn number. Nothing on that screen may compete with it in size or contrast.
 2. **Minimalist means restraint, not emptiness.** No emojis anywhere. No decorative illustrations. No gradients. Icons are lucide outline, 20–24px, single color. Max two font weights per screen (400 and 600 on the light ground).
@@ -17,7 +24,54 @@ Modals (stack): Onboarding (gate, shown when no profile), Create/adjust plan, Sh
 
 ## Screens
 
-### S1 Onboarding (4 steps)
+### S0 First launch (install → home) — the most important flow in the app
+No intro carousel. The onboarding questions ARE the intro; the payoff is the user's own number. Copy below is canonical — implement via `src/copy/en.ts`.
+
+Flow:
+1. **Splash** (<1s): light canvas, ink wordmark only. *(Doc originally said navy/gold — superseded, see theme note.)*
+2. **Intro (one screen):** headline "See what smoking has really cost you" · subline "Answer 3 quick questions. Everything stays on your phone — no account, no sign-up." · CTA "Show me". The privacy line is a conversion feature for this subject matter — always present.
+3. **Questions (one per screen, progress dots):**
+   - Q1 "What do you want to track?" → Cigarettes / Alcohol / Both
+   - Q2 "What do you usually smoke?" → preset cards, price editable inline
+   - Q3 "How many per day, honestly?" → stepper, default 10
+   - Q4 "When did you start?" → year wheel, month optional, subline "Roughly is fine."
+   - "Both" → run Q2–Q4 per substance; reveal shows combined total + per-substance breakdown.
+   - App killed mid-onboarding → resume at last answered step (persist per-step state).
+4. **THE REVEAL:** label "Since 2019, you've burned" → count-up to lifetime burn → translation chips → "And it's still burning — about Rs 1,240 every day." → live ticker starts → buttons appear last. Full choreography in §Motion below.
+5. **Fork:** primary "Get it back" → plan creation modal; ghost "Just track for now" → home. Never force the plan.
+6. **Home, first time only:** max two dismissable tooltips (log button, live number). If no plan: taper module renders as quiet "Ready to reduce? Create a plan" card — never a modal nag.
+
+Absent at first launch by design: notification permission prompt (request only when user enables a reminder in settings), accounts, rating prompts, feature tours, ToS walls.
+
+### Motion spec (Phase 2 — Phase 1 ships all screens with instant transitions)
+Principles: calm and heavy, never playful. Ease-out only; NO springs/overshoot on money. Everything ≤400ms except two ceremonies (reveal, plan creation). Reduced motion (OS setting): count-ups instant, fades become cuts, buttons immediately visible.
+
+Reveal choreography (the only fully choreographed sequence):
+- 0–300ms hold (tension) → label fade 400ms → count-up Rs 0 → lifetime over 2,500ms, `Easing.out(Easing.cubic)` via Reanimated shared value (fast start, crawling final 10%)
+- Final 800ms: light-impact haptic tick every ~200ms, stops when number lands
+- +400ms: translation chips fade in, 300ms each, 250ms stagger
+- +400ms: "still burning" line fades in; live per-second ticker starts
+- Buttons fade in last (300ms). Total ≈5.5s, not skippable (except reduced motion).
+
+Recurring animations:
+| Interaction | Animation | Duration |
+|---|---|---|
+| Question transitions | out: fade+slide left 16px (200ms); in: fade+slide from right (250ms, 50ms overlap) | — |
+| Progress dot | active dot 8→20px pill | 200ms |
+| Preset card tap | scale 0.97 + accent border fade | 150ms |
+| Stepper digits | old slides up out, new slides up in, tabular-nums | 120ms |
+| Log tap | button scale 0.97, label crossfade "Logged · Rs 100", hero single 150ms tick up, light haptic | 150ms |
+| Undo | snackbar slide 250ms; hero ticks DOWN 150ms (visibly returns the money) | — |
+| Ticker | 1s stepped updates, no per-digit slot-machine | — |
+| Taper bar | animate on screen focus only | 400ms |
+| Recovered increase | tick up + one 20% sage tint pulse | 300ms |
+| Tabs | cross-fade only | 150ms |
+| Plan confirm | allowance card accent bar fills left→right + success haptic | 600ms |
+| History list | no entrance animations | — |
+
+Banned: confetti, particles, lottie mascots, skeleton shimmer (nothing loads), springs on money, and ANY animation on overage states — overage renders statically and neutrally; motion is attention, and we don't punish with attention.
+
+### S1 Onboarding detail (see S0 for full flow)
 - Progress dots top, one question per screen, large tap targets, "skip month" affordance on start-date.
 - Final step transitions directly into the burn screen with the number counting up from 0 to lifetime value once (Phase 2; Phase 1 just shows it).
 - Copy tone: factual, curious. "When did you start smoking?" not "Ready to change your life?"
@@ -43,7 +97,7 @@ Empty states: no plan yet → taper module becomes a quiet white card with a `su
 - Profiles (edit price, baseline), plan (view/adjust/end), translation values (editable list), currency (locked LKR MVP), about, data export (JSON dump — cheap trust-builder), delete all data.
 
 ### S5 Share preview (Phase 2)
-- Card preview (a fixed design regardless of device theme — decide the share-card palette when F8 is built; it need not match the app chrome), format toggle (story/square), share button → native sheet.
+- Card preview (a fixed palette regardless of device theme — white, per the current identity), format toggle (story/square), share button → native sheet.
 
 ## Component inventory (build these once, reuse)
 - `HeroNumber` — tabular-nums, animated in Phase 2

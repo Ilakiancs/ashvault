@@ -7,23 +7,24 @@ import { OptionRow } from '@/components/OptionRow';
 import { presetsFor } from '@/config/presets';
 import { copy } from '@/copy/en';
 import { formatLKR, rupeesToCents } from '@/lib/money';
-import { useOnboardingStore } from '@/stores/useOnboardingStore';
+import { useActiveHabit, useOnboardingStore } from '@/stores/useOnboardingStore';
 import { color, radius, space, touch, type } from '@/theme/tokens';
 
 const CUSTOM = 'custom';
 
-/** Onboarding step 2 — which product, and what it costs per unit. */
+/** Q2 — which product, and what it costs per unit. */
 export default function ProductStep() {
-  const substance = useOnboardingStore((state) => state.substance);
-  const productLabel = useOnboardingStore((state) => state.productLabel);
+  const habits = useOnboardingStore((state) => state.habits);
+  const activeIndex = useOnboardingStore((state) => state.activeIndex);
   const setProduct = useOnboardingStore((state) => state.setProduct);
 
-  const presets = substance ? presetsFor(substance) : [];
-  const matchedPreset = presets.find((preset) => preset.label === productLabel);
+  const habit = useActiveHabit();
+  const presets = habit ? presetsFor(habit.substance) : [];
+  const matchedPreset = presets.find((preset) => preset.label === habit?.productLabel);
 
   // 'custom' is selected when a label is set that is not one of the presets.
   const [selectedId, setSelectedId] = useState<string | null>(() => {
-    if (!productLabel) return null;
+    if (!habit?.productLabel) return null;
     return matchedPreset ? matchedPreset.id : CUSTOM;
   });
   const [customRupees, setCustomRupees] = useState('');
@@ -44,6 +45,12 @@ export default function ProductStep() {
     <OnboardingStep
       step={2}
       title={copy.onboarding.productTitle}
+      // Shown only when setting up more than one habit.
+      subtitle={
+        habits.length > 1
+          ? copy.onboarding.substanceStepOf(activeIndex + 1, habits.length)
+          : undefined
+      }
       onNext={onNext}
       onBack={() => router.back()}
       nextDisabled={!canContinue}

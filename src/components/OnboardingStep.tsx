@@ -12,6 +12,8 @@ type OnboardingStepProps = {
   /** 1-based index, for the progress dots. */
   step: number;
   title: string;
+  /** Optional context line, e.g. "Habit 2 of 2" in the both-substance path. */
+  subtitle?: string;
   children: ReactNode;
   onNext: () => void;
   onBack?: () => void;
@@ -28,6 +30,7 @@ type OnboardingStepProps = {
 export function OnboardingStep({
   step,
   title,
+  subtitle,
   children,
   onNext,
   onBack,
@@ -59,7 +62,10 @@ export function OnboardingStep({
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.titleBlock}>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <Text style={styles.title}>{title}</Text>
+        </View>
         {children}
       </View>
 
@@ -120,6 +126,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.s5,
     paddingTop: space.s6,
     gap: space.s6,
+  },
+  titleBlock: {
+    gap: space.s1,
+  },
+  subtitle: {
+    ...type.label,
+    color: color.inkMuted,
   },
   title: {
     ...type.title,

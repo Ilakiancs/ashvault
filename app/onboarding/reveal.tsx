@@ -1,0 +1,148 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { GhostButton } from '@/components/GhostButton';
+import { HeroNumber } from '@/components/HeroNumber';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { CHIP_TINTS, StatChip } from '@/components/StatChip';
+import { copy } from '@/copy/en';
+import { formatLKR, formatNumber } from '@/lib/money';
+import { loadRevealView, type RevealView } from '@/repo/revealView';
+import { useOnboardingStore } from '@/stores/useOnboardingStore';
+import { color, font, space, type } from '@/theme/tokens';
+
+/**
+ * The reveal (S0 step 4) — the payoff the entire flow exists to deliver.
+ *
+ * Phase 1 renders the finished state; the count-up choreography lands in the
+ * motion pass. The fork at the bottom never forces a plan: "just track for now"
+ * is a first-class choice, not a decline.
+ */
+export default function RevealScreen() {
+  const [view, setView] = useState<RevealView | null>(null);
+  const reset = useOnboardingStore((state) => state.reset);
+  const createdIds = useOnboardingStore((state) => state.createdProfileIds);
+
+  useEffect(() => {
+    let active = true;
+    loadRevealView().then((next) => {
+      if (active) setView(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /** Clear the draft on the way out — the profiles now hold the real answers. */
+  const leave = (destination: 'plan' | 'home') => {
+    const profileId = createdIds[0];
+    reset();
+    if (destination === 'plan' && profileId) {
+      router.replace({ pathname: '/plan/create', params: { profileId } });
+    } else {
+      router.replace('/');
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {view ? (
+          <>
+            <HeroNumber
+              label={
+                view.startYear
+                  ? copy.reveal.label(view.startYear)
+                  : copy.reveal.labelUnknown
+              }
+              value={formatLKR(view.lifetimeCents)}
+              accessibilityLabel={copy.burn.heroAccessibility(
+                formatLKR(view.lifetimeCents),
+                view.startYear ?? '',
+              )}
+            />
+
+            {/* Only present when tracking more than one habit. */}
+            {view.breakdown.length > 0 ? (
+              <View style={styles.breakdown}>
+                {view.breakdown.map((entry) => (
+                  <Text key={entry.label} style={styles.breakdownRow}>
+                    {copy.reveal.breakdownRow(
+                      entry.label,
+                      formatLKR(entry.lifetimeCents),
+                    )}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+
+            {view.translations.length > 0 ? (
+              <View style={styles.chipRow}>
+                {view.translations.map(({ translation, quantity }, index) => (
+                  <StatChip
+                    key={translation.id}
+                    value={formatNumber(quantity, 1)}
+                    label={translation.label}
+                    tint={CHIP_TINTS[index % CHIP_TINTS.length]}
+                  />
+                ))}
+              </View>
+            ) : null}
+
+            <Text style={styles.stillBurning}>
+              {copy.reveal.stillBurning(formatLKR(view.ratePerDayCents))}
+            </Text>
+          </>
+        ) : null}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <PrimaryButton
+          label={copy.reveal.primaryAction}
+          onPress={() => leave('plan')}
+          disabled={!view}
+        />
+        <GhostButton label={copy.reveal.ghostAction} onPress={() => leave('home')} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: color.canvas,
+  },
+  body: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: space.s5,
+    paddingVertical: space.s6,
+    gap: space.s6,
+  },
+  breakdown: {
+    gap: space.s2,
+    marginTop: -space.s3,
+  },
+  breakdownRow: {
+    ...type.bodySmall,
+    ...font.tabularNums,
+    color: color.inkMuted,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: space.s3,
+  },
+  stillBurning: {
+    ...type.body,
+    color: color.emberText,
+    fontWeight: font.weight.medium,
+  },
+  footer: {
+    paddingHorizontal: space.s5,
+    paddingBottom: space.s4,
+    gap: space.s3,
+  },
+});

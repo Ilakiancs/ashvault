@@ -141,22 +141,35 @@ export const copy = {
   },
 
   onboarding: {
-    substanceTitle: 'What are you tracking?',
+    /**
+     * Intro (S0 step 2). The privacy line is a conversion feature for this
+     * subject matter, not boilerplate — it is always present.
+     */
+    introHeadline: 'See what smoking has really cost you',
+    introSubline:
+      'Answer 3 quick questions. Everything stays on your phone — no account, no sign-up.',
+    introAction: 'Show me',
+
+    substanceTitle: 'What do you want to track?',
     substanceCigarette: 'Cigarettes',
     substanceAlcohol: 'Alcohol',
+    substanceBoth: 'Both',
+    /** Shown while answering the second substance in the "Both" path. */
+    substanceStepOf: (current: number, total: number) =>
+      `Habit ${current} of ${total}`,
     productTitle: 'What do you usually buy?',
     productCustom: 'Something else',
     customPriceLabel: 'Price per unit',
     customPricePlaceholder: 'Rupees, e.g. 100',
     customPriceInvalid: 'Enter a price above zero',
-    baselineTitleCigarette: 'How many a day, usually?',
-    baselineTitleAlcohol: 'How many drinks a day, usually?',
+    baselineTitleCigarette: 'How many per day, honestly?',
+    baselineTitleAlcohol: 'How many drinks per day, honestly?',
     baselineUnitCigarette: 'a day',
     baselineUnitAlcohol: 'drinks a day',
     baselineHint: 'A rough average is fine. You can change this later.',
     startDateTitle: 'When did you start?',
     startDateSkipMonth: 'I only remember the year',
-    startDateHint: 'This is what your total is measured from.',
+    startDateHint: 'Roughly is fine.',
     startYearLabel: 'Year',
     startMonthLabel: 'Month',
     startDateMissing: 'Choose the year you started',
@@ -165,6 +178,26 @@ export const copy = {
     next: 'Next',
     back: 'Back',
     done: 'See my number',
+  },
+
+  /** The reveal (S0 step 4) — the payoff the whole flow exists to deliver. */
+  reveal: {
+    label: (year: string) => `Since ${year}, you've burned`,
+    labelUnknown: "You've burned",
+    stillBurning: (amount: string) =>
+      `And it's still burning — about ${amount} every day.`,
+    /** Per-substance breakdown, shown only when tracking more than one habit. */
+    breakdownRow: (label: string, amount: string) => `${label} · ${amount}`,
+    /** The fork. Never force the plan. */
+    primaryAction: 'Get it back',
+    ghostAction: 'Just track for now',
+  },
+
+  /** First-launch tooltips (S0 step 6). Max two, both dismissable. */
+  tooltips: {
+    logButton: 'Tap here every time you smoke one.',
+    liveNumber: 'This keeps counting while you are away.',
+    dismiss: 'Got it',
   },
 
   share: {

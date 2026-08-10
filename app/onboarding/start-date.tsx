@@ -5,7 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { OnboardingStep } from '@/components/OnboardingStep';
 import { copy } from '@/copy/en';
 import { createProfile } from '@/repo/profiles';
-import { draftStartDate, useOnboardingStore } from '@/stores/useOnboardingStore';
+import {
+  habitStartDate,
+  useActiveHabit,
+  useOnboardingStore,
+} from '@/stores/useOnboardingStore';
 import { color, font, radius, space, touch, type } from '@/theme/tokens';
 
 const MONTHS = [
@@ -17,40 +21,58 @@ const MONTHS = [
 const YEARS_BACK = 40;
 
 /**
- * Onboarding step 4 — when the habit began, then write the profile.
+ * Q4 — when the habit began, then either move to the next habit or finish.
  *
  * The month is optional: many people only remember the year, and forcing a
  * false precision would make the burn estimate feel arbitrary.
  */
 export default function StartDateStep() {
-  const draft = useOnboardingStore();
+  const habits = useOnboardingStore((state) => state.habits);
+  const activeIndex = useOnboardingStore((state) => state.activeIndex);
   const setStart = useOnboardingStore((state) => state.setStart);
-  const reset = useOnboardingStore((state) => state.reset);
+  const nextHabit = useOnboardingStore((state) => state.nextHabit);
+  const setCreatedProfileIds = useOnboardingStore((state) => state.setCreatedProfileIds);
+  const habit = useActiveHabit();
   const [saving, setSaving] = useState(false);
 
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: YEARS_BACK }, (_, index) => thisYear - index);
 
-  const startDate = draftStartDate(draft);
-  const canFinish = startDate !== null && draft.substance !== null && draft.unitPriceCents !== null;
+  const startDate = habitStartDate(habit);
+  const isLastHabit = activeIndex + 1 >= habits.length;
+  const canFinish = startDate !== null && habit?.unitPriceCents !== null;
 
-  const onFinish = async () => {
+  const onNext = async () => {
     if (!canFinish || saving) return;
+
+    // More habits to set up: loop back to the product question for the next one.
+    if (!isLastHabit) {
+      nextHabit();
+      router.push('/onboarding/product');
+      return;
+    }
+
     setSaving(true);
     try {
-      const created = await createProfile({
-        substance: draft.substance!,
-        productLabel: draft.productLabel ?? copy.onboarding.productCustom,
-        unitPriceCents: draft.unitPriceCents!,
-        baselinePerDay: draft.baselinePerDay,
-        startDate: startDate!,
-      });
-      reset();
-      // Land on the burn screen showing the habit just created, not whichever
-      // one happens to sort first.
-      router.replace({ pathname: '/', params: { profileId: created.id } });
+      // Every habit is written at the end, so a half-finished flow leaves no
+      // orphaned profiles behind.
+      const ids: string[] = [];
+      for (const entry of habits) {
+        const date = habitStartDate(entry);
+        if (!date || entry.unitPriceCents === null) continue;
+        const created = await createProfile({
+          substance: entry.substance,
+          productLabel: entry.productLabel ?? copy.onboarding.productCustom,
+          unitPriceCents: entry.unitPriceCents,
+          baselinePerDay: entry.baselinePerDay,
+          startDate: date,
+        });
+        ids.push(created.id);
+      }
+      setCreatedProfileIds(ids);
+      router.replace('/onboarding/reveal');
     } catch {
-      // Leave the flow intact so the user can retry rather than lose their answers.
+      // Leave the flow intact so the user can retry rather than lose answers.
       setSaving(false);
     }
   };
@@ -59,9 +81,14 @@ export default function StartDateStep() {
     <OnboardingStep
       step={4}
       title={copy.onboarding.startDateTitle}
-      onNext={onFinish}
+      subtitle={
+        habits.length > 1
+          ? copy.onboarding.substanceStepOf(activeIndex + 1, habits.length)
+          : undefined
+      }
+      onNext={onNext}
       onBack={() => router.back()}
-      nextLabel={copy.onboarding.done}
+      nextLabel={isLastHabit ? copy.onboarding.done : copy.onboarding.next}
       nextDisabled={!canFinish || saving}
       disabledReason={startDate === null ? copy.onboarding.startDateMissing : undefined}
     >
@@ -71,17 +98,17 @@ export default function StartDateStep() {
           {years.map((year) => (
             <Pressable
               key={year}
-              onPress={() => setStart(year, draft.startMonth)}
+              onPress={() => setStart(year, habit?.startMonth ?? null)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: draft.startYear === year }}
+              accessibilityState={{ selected: habit?.startYear === year }}
               style={({ pressed }) => [
                 styles.cell,
-                draft.startYear === year && styles.cellSelected,
+                habit?.startYear === year && styles.cellSelected,
                 pressed && styles.cellPressed,
               ]}
             >
               <Text
-                style={[styles.cellText, draft.startYear === year && styles.cellTextSelected]}
+                style={[styles.cellText, habit?.startYear === year && styles.cellTextSelected]}
               >
                 {year}
               </Text>
@@ -89,26 +116,26 @@ export default function StartDateStep() {
           ))}
         </View>
 
-        {draft.startYear !== null ? (
+        {habit?.startYear != null ? (
           <>
             <Text style={styles.sectionLabel}>{copy.onboarding.startMonthLabel}</Text>
             <View style={styles.grid}>
               {MONTHS.map((month, index) => (
                 <Pressable
                   key={month}
-                  onPress={() => setStart(draft.startYear!, index + 1)}
+                  onPress={() => setStart(habit.startYear!, index + 1)}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: draft.startMonth === index + 1 }}
+                  accessibilityState={{ selected: habit.startMonth === index + 1 }}
                   style={({ pressed }) => [
                     styles.cell,
-                    draft.startMonth === index + 1 && styles.cellSelected,
+                    habit.startMonth === index + 1 && styles.cellSelected,
                     pressed && styles.cellPressed,
                   ]}
                 >
                   <Text
                     style={[
                       styles.cellText,
-                      draft.startMonth === index + 1 && styles.cellTextSelected,
+                      habit.startMonth === index + 1 && styles.cellTextSelected,
                     ]}
                   >
                     {month}
@@ -118,7 +145,7 @@ export default function StartDateStep() {
             </View>
 
             <Pressable
-              onPress={() => setStart(draft.startYear!, null)}
+              onPress={() => setStart(habit.startYear!, null)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.skip, pressed && styles.cellPressed]}
             >
