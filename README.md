@@ -1,120 +1,164 @@
+<div align="center">
+
 # Burn
 
-See what your habit actually costs — then get it back.
+**See what your habit actually costs — then get it back.**
 
-A local-first React Native (Expo) app that shows the cumulative money lost to cigarettes/alcohol, converts it into real-world objects, and replaces streak-based quitting with a forgiving taper plan. LKR-localized for the Sri Lankan market.
+A local-first mobile app that shows the real money lost to cigarettes and alcohol,
+turns it into things you could have bought, and replaces streak-based quitting
+with a forgiving taper plan.
 
-## Status
-**Feature-complete for MVP, including Phase 2.** Every feature in
-`docs/02-mvp-scope.md` is built, running, and verified on the iOS simulator.
+![Expo SDK 57](https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo&logoColor=white)
+![React Native 0.86](https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![SQLite + Drizzle](https://img.shields.io/badge/SQLite-Drizzle%20ORM-003B57?logo=sqlite&logoColor=white)
+![Tests 129 passing](https://img.shields.io/badge/tests-129%20passing-2ea44f?logo=vitest&logoColor=white)
 
-129 unit tests pass, `tsc --noEmit` is clean, and both platforms bundle from a
-cold cache. What remains is measurement, not construction — see
-[Known gaps](#known-gaps).
+</div>
 
-## Requirements
-- Node 22+ (the seed script uses the built-in `node:sqlite`)
-- Expo Go for day-to-day work; an EAS build to measure device performance
+---
 
-## Quick start
+## Why Burn
+
+Streak-based quit apps fail in a predictable way: one slip wipes out "14 days
+sober", and the app gets deleted. Burn takes a different approach.
+
+1. **Loss shock** — the hero number is the cumulative money burned since the
+   habit began: large, live-ticking and uncomfortable.
+2. **Loss translation** — that number is converted into concrete things (phones,
+   months of Colombo rent, trips) so it stops being abstract.
+3. **Reduction, not abstinence** — a taper plan steps the daily allowance down
+   over weeks. A slip recalculates the plan; it never "breaks" anything.
+4. **Recovery framing** — money not spent against your old baseline is shown as
+   *recovered*. You are earning it back.
+
+Built for the Sri Lankan market first: prices in LKR, local product presets, and
+local reference points for every translation.
+
+## Features
+
+- **Guided onboarding** — pick cigarettes, alcohol or both, choose a local
+  product preset or enter your own price, and set when the habit started
+- **The reveal** — a choreographed count-up to your lifetime total, with
+  haptics and a per-day breakdown
+- **Live burn screen** — lifetime and period totals with a real-time ticker
+- **One-tap logging** — multi-log stepper and an undo snackbar
+- **Taper plan** — an allowance curve that steps down to a target date, with
+  slip-tolerant refits and no failure language
+- **Recovered money** — savings against your baseline, never shown as negative
+- **Loss translations** — scale-aware anchors, with values you can edit
+- **History** — virtualized day-by-day list with allowance deltas
+- **Share card** — story and square exports designed for WhatsApp status and
+  Instagram stories, with no personal data beyond the numbers
+- **Multiple profiles, JSON export and delete-all** — your data stays yours
+
+## How it works
+
+- **Local-first.** SQLite only. No backend, no accounts, no analytics and no
+  network calls.
+- **Derived, never stored.** The burn total is computed from the profile, the
+  log ledger and elapsed time, so it can never drift from the data.
+- **Append-only ledger.** Log rows are never mutated or deleted; an undo writes
+  a compensating negative row. Delete-all is the single exception — the right to
+  erase is not a correction to the ledger.
+- **Layered.** Pure math in `src/lib` (no React, no DB) → SQL confined to
+  `src/repo` → components only render.
+- **Token-driven design.** Colour, type, spacing and elevation live in
+  `src/theme/tokens.ts`; no component contains a hex literal.
+- **i18n-ready copy.** Every UI string is a complete, parameterized message in
+  `src/copy/en.ts`, so Sinhala and Tamil can be a translation pass, not a
+  rewrite.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| App | React Native 0.86 + Expo SDK 57, expo-router (typed routes) |
+| Data | expo-sqlite + Drizzle ORM, drizzle-kit migrations |
+| State | Zustand (mirrors the DB; the DB is the source of truth) |
+| Validation | Zod 4 |
+| Motion | react-native-reanimated 4, expo-haptics |
+| UI | Inter, lucide-react-native, @shopify/flash-list |
+| Sharing | react-native-view-shot |
+| Tooling | TypeScript 6 (strict), Vitest, EAS Build |
+
+## Getting started
+
+**Requirements:** Node 22+ and Xcode (iOS) or Android Studio (Android).
+
 ```bash
 npm install
-npm start          # Expo dev server
-npm run typecheck  # tsc --noEmit
-npm test           # Vitest — pure logic in src/lib
-npm run seed       # 10k fake log rows for perf testing
+npm run native:ios       # or: npm run native:android
 ```
 
-## What's built
-
-| Group | Feature | State |
-|---|---|---|
-| 1 | Onboarding, multi-profile, edit, gate | Done |
-| 2 | One-tap log, multi-log, undo, append-only store | Done |
-| 3 | Lifetime/period burn, rate, **live ticker** | Done |
-| 4 | Loss translations, selection, **user-editable values** | Done |
-| 5 | Taper plan, allowance, slip detection, refit, lifecycle | Done |
-| 6 | Recovered money with baseline floor | Done |
-| 7 | History list, grouped by local day | Done |
-| 8 | Share card — story + square export | Done |
-| 9 | Settings, JSON export, delete all | Done |
-
-Plus the S0 first-launch flow (intro, "Both" path, resume after app kill, the
-reveal with its count-up choreography, the fork, first-run tooltips) and the
-motion spec from `docs/04-ui-ux.md`.
-
-## Architecture in one screen
-- **Derived, never stored.** The burn total is computed from `profile` + `log_events` + elapsed time, so it cannot drift from the ledger.
-- **Append-only.** Log rows are never mutated or deleted; an undo writes a compensating negative row. `deleteAllData` is the single exception — the user's right to erase is not a correction to the ledger.
-- **Layered.** Pure math in `src/lib` (no React, no DB) → SQL confined to `src/repo` → components render and nothing else.
-- **Token-driven.** Colour, type, spacing and elevation live in `src/theme/tokens.ts`; no component contains a hex literal, which is why a full palette change is a three-file edit.
-
-## Start here
-1. `CLAUDE.md` — build rules, stack, phase order (Claude Code reads this automatically)
-2. `docs/01-product-brief.md` — what and why
-3. `docs/02-mvp-scope.md` — features with acceptance criteria
-4. `docs/03-architecture.md` — stack, folder layout, data model, core algorithms
-5. `docs/04-ui-ux.md` — screens, flows, components
-6. `docs/05-theme.md` — colors, type, spacing, motion
-7. `docs/SNAPSHOT-2026-08-11.md` — what was built, what is verified, what is not, and why each deviation exists
-
-## Core rules (summary)
-- Local-first: SQLite only, no backend, no accounts, **no network calls**.
-- The burn number is derived, never stored.
-- Append-only event log; undo = compensating negative row.
-- No emojis in UI. Sentence case. Tabular numerals for money.
-- Every UI string via `src/copy/en.ts`; every colour via `src/theme/tokens.ts`.
-
-Three deviations that tooling will flag — all deliberate, all documented:
-
-| Flag | Why it stays |
+| Command | What it does |
 |---|---|
-| `react` 19.2.8 vs Expo's expected 19.2.3 | expo-router's react-dom peer requires `^19.2.8`; the constraints are mutually exclusive |
-| `console.log` in `src/lib/perf.ts` | The only way to read device timings. `__DEV__`-guarded, compiled out of release |
-| `npm audit` findings | All transitive build-time deps. `--force` would downgrade Expo 57 → 53 |
+| `npm start` | Start the Expo dev server |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Run the Vitest suite over `src/lib` |
+| `npm run seed` | Write a SQLite database with 10k log rows for performance testing |
+| `npm run db:generate` | Regenerate migrations from `src/db/schema.ts` |
 
-## Device builds (EAS)
-Linked to `@ashvaults-team/ashvault`. The simulator cannot answer the
-performance budgets honestly, so those need a real build.
+The `ios/` and `android/` folders are generated and gitignored. Run
+`npm run prebuild` to recreate them.
 
-```bash
-npx eas-cli build --profile preview --platform android              # installable APK
-npx eas-cli build --profile development-simulator --platform ios    # no Apple account needed
-npx eas-cli build:run -p ios                                        # install the simulator build
+## Testing
+
+All business logic — burn, taper, recovered money, translations, the day
+boundary and ID generation — lives in pure functions under `src/lib/` with
+**129 unit tests**. Derived values were also cross-checked against the database
+by hand; see [engineering notes](docs/06-engineering-notes.md).
+
+## Project structure
+
+```
+app/                expo-router screens (tabs, onboarding, plan, profile, share)
+src/
+  lib/              pure logic + tests (burn, taper, recovered, money, ids)
+  repo/             the only place SQL / Drizzle queries happen
+  db/               schema and generated migrations
+  components/       presentational components and motion hooks
+  config/           product price presets and loss translations
+  copy/en.ts        every UI string
+  theme/tokens.ts   colours, type, spacing, elevation
+  stores/           Zustand stores for UI state
+seed/               performance-test data generator
+scripts/            device measurement helpers
+docs/               product brief, scope, architecture, UI/UX, theme, notes
 ```
 
-| Profile | Produces | Apple account? |
+## Builds
+
+EAS profiles are configured in `eas.json`:
+
+| Profile | Produces | Apple account needed |
 |---|---|---|
 | `development` | Dev client on a real device | iOS: yes |
-| `development-simulator` | iOS simulator app / Android APK | **No** |
+| `development-simulator` | iOS simulator app / Android APK | No |
 | `preview` | Installable APK, production code path | No |
-| `production` | Store `.aab` — cannot be sideloaded | iOS: yes |
+| `production` | Store bundle | iOS: yes |
 
-For **testing**, use `preview` (Android) and `development-simulator` (iOS).
-`production` is a store-upload artifact and will not install on a device.
-
-Measure the Android budgets with:
 ```bash
-./scripts/measure-android.sh path/to/build.apk
+npx eas-cli build --profile preview --platform android
+./scripts/measure-android.sh path/to/build.apk   # APK size, cold start, in-app timings
 ```
-It reports APK size and cold start, then tails logcat for the in-app `perf:`
-timings emitted by `src/lib/perf.ts`.
 
-The `ios/` and `android/` folders are generated and gitignored — run
-`npm run prebuild` to recreate them; never edit them by hand.
+## Roadmap
 
-## Known gaps
+- [x] Onboarding, logging, taper plan, recovered money, history
+- [x] Live ticker, reveal choreography, haptics, share card
+- [ ] Measure performance budgets on device (cold start < 2s, log write < 100ms, share export < 1s, APK < 40MB)
+- [ ] App icon, splash and store listing
+- [ ] Faster start-date year picker
+- [ ] Sinhala and Tamil localization
 
-| Item | Status |
+## Documentation
+
+| Doc | Covers |
 |---|---|
-| Cold start < 2s, log write < 100ms, share export < 1s, APK < 40MB | **Unmeasured.** Builds are queued; simulator numbers would not be honest |
-| Share capture end-to-end | Renders and view-shot is linked, but the tap → PNG → share sheet path is untested |
-| Start-date year picker | 40 years scroll past the fold; needs a wheel or a decade-first step |
-
-## Kickoff prompt for Claude Code
-> Read CLAUDE.md and all files in docs/. The MVP is feature-complete — see
-> "What's built". Install the EAS `preview` APK on an Android device, run
-> `./scripts/measure-android.sh`, and report real numbers against the four
-> performance budgets in `docs/03-architecture.md`. Check off whichever
-> acceptance criteria in `docs/02-mvp-scope.md` they satisfy, and leave the
-> rest explicitly unchecked.
+| [Product brief](docs/01-product-brief.md) | The idea, target user and success metrics |
+| [MVP scope](docs/02-mvp-scope.md) | Features with acceptance criteria |
+| [Architecture](docs/03-architecture.md) | Stack, data model and core algorithms |
+| [UI / UX](docs/04-ui-ux.md) | Screens, flows and components |
+| [Theme](docs/05-theme.md) | Colours, typography, spacing and motion |
+| [Engineering notes](docs/06-engineering-notes.md) | Bugs fixed, verification and deliberate deviations |

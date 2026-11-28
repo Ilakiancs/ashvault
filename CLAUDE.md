@@ -129,4 +129,4 @@ Do not mark those acceptance criteria off on simulator figures.
 - `docs/03-architecture.md` — stack detail, folder layout, data model, core algorithms
 - `docs/04-ui-ux.md` — screens, flows, navigation, component inventory
 - `docs/05-theme.md` — colors, typography, spacing, motion
-- `docs/SNAPSHOT-2026-08-11.md` — point-in-time record: what was built, what is verified, what is NOT, and every deliberate deviation with its reason. Read this before assuming why something looks odd.
+- `docs/06-engineering-notes.md` — bugs fixed, how correctness was checked, open items, and every deliberate deviation with its reason. Read this before assuming why something looks odd.
